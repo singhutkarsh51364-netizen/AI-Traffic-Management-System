@@ -1,0 +1,31 @@
+# Python
+venv/
+**/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Datasets - keep private until license is verified
+ml-service/datasets/*.csv
+
+# .NET
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# React
+node_modules/
+frontend/dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+
+# IDE
+.vscode/
+.DS_Store
+Thumbs.db

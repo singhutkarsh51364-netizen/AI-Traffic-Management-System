@@ -29,3 +29,5 @@ appsettings.Development.json
 .vscode/
 .DS_Store
 Thumbs.db
+# Experimental ML model
+ml-service/severity_model.pkl

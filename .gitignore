@@ -31,3 +31,16 @@ appsettings.Development.json
 Thumbs.db
 # Experimental ML model
 ml-service/severity_model.pkl
+
+
+# All datasets, including zip files and extracted folders
+ml-service/datasets/
+
+# Notes that contain rows copied from the datasets
+ml-service/*_inspection.txt
+
+# Large or experimental models (GitHub rejects files over 100 MB)
+ml-service/chattanooga_features_model.pkl
+ml-service/chattanooga_random_forest.pkl
+ml-service/chattanooga_xgboost_model.pkl
+ml-service/indian_severity_model*.pkl

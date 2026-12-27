@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213162020_AddPredictionTable";
+    public override string LastMigrationId => "20261227084127_AddRoadCoordinates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -114,6 +114,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
+                b.Property<double?>("EndLatitude")
+                    .HasColumnType("float");
+
+                b.Property<double?>("EndLongitude")
+                    .HasColumnType("float");
+
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
 
@@ -132,6 +138,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<double?>("SpeedLimit")
+                    .HasColumnType("float");
+
+                b.Property<double?>("StartLatitude")
+                    .HasColumnType("float");
+
+                b.Property<double?>("StartLongitude")
                     .HasColumnType("float");
 
                 b.HasKey("Id");

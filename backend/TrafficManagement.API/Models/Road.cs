@@ -1,4 +1,3 @@
-
 namespace TrafficManagement.API.Models
 {
     public class Road
@@ -18,6 +17,13 @@ namespace TrafficManagement.API.Models
         public double? SpeedLimit { get; set; }
 
         public bool IsActive { get; set; } = true;
+
+        public double? StartLatitude { get; set; }
+
+        public double? StartLongitude { get; set; }
+
+        public double? EndLatitude { get; set; }
+
+        public double? EndLongitude { get; set; }
     }
 }
-

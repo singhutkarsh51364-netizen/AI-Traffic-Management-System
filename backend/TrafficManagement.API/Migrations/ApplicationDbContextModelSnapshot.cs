@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227084127_AddRoadCoordinates";
+    public override string LastMigrationId => "20261227094454_AddUsers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -64,6 +64,36 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RoadId");
 
                 b.ToTable("Accidents");
+            });
+
+        modelBuilder.Entity("TrafficManagement.API.Models.AppUser", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<string>("Username")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Username")
+                    .IsUnique();
+
+                b.ToTable("Users");
             });
 
         modelBuilder.Entity("TrafficManagement.API.Models.Prediction", b =>

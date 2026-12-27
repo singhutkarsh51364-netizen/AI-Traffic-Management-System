@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TrafficManagement.API.Data;
@@ -51,6 +52,7 @@ namespace TrafficManagement.API.Controllers
 
         // POST: api/Predictions
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> AddPrediction(Prediction prediction)
         {
             var roadExists = await _context.Roads
@@ -74,6 +76,7 @@ namespace TrafficManagement.API.Controllers
 
         // POST: api/Predictions/predict-accident
         [HttpPost("predict-accident")]
+        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> PredictAccident(
             [FromBody] AccidentPredictionRequest request)
         {

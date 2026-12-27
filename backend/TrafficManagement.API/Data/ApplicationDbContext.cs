@@ -19,5 +19,7 @@ namespace TrafficManagement.API.Data
         public DbSet<Accident> Accidents { get; set; }
 
         public DbSet<Prediction> Predictions { get; set; }
+
+        public DbSet<AppUser> Users { get; set; }
     }
 }

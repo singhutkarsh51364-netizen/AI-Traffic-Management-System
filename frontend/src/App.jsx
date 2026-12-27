@@ -1,109 +1,40 @@
-import { useEffect, useState } from 'react'
-import RoadList from './components/RoadList'
-import RoadMap from './components/RoadMap'
-import { getRoadPositions, riskColors } from './roadUtils'
+import { useCallback, useEffect, useState } from 'react'
+import Dashboard from './components/Dashboard'
+import Login from './components/Login'
 import './App.css'
 
 function App() {
-  const [roads, setRoads] = useState([])
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [loadedAt, setLoadedAt] = useState(null)
-  const [refreshCount, setRefreshCount] = useState(0)
-  const [selectedId, setSelectedId] = useState(null)
-  // A new object on every list click, so clicking the same road works again.
-  const [focus, setFocus] = useState(null)
+  const [user, setUser] = useState(null)
+  const [checking, setChecking] = useState(true)
 
+  // After a page reload, ask the API whether this browser is still logged in.
   useEffect(() => {
-    const controller = new AbortController()
+    fetch('/api/auth/me')
+      .then(response => (response.ok ? response.json() : null))
+      .then(setUser)
+      .catch(() => setUser(null))
+      .finally(() => setChecking(false))
+  }, [])
 
-    async function loadRoads() {
-      try {
-        const response = await fetch('/api/road-risk', {
-          signal: controller.signal
-        })
+  const endSession = useCallback(() => setUser(null), [])
 
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`)
-        }
-
-        setRoads(await response.json())
-        setLoadedAt(new Date())
-        setError('')
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          setError('Cannot load road data. Check that the C# API is running, then press Refresh.')
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
+  async function logout() {
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' })
+      if (response.ok) {
+        endSession()
+        return
       }
+    } catch {
+      // Handled below, together with an error reply.
     }
-
-    loadRoads()
-    return () => controller.abort()
-  }, [refreshCount])
-
-  function refresh() {
-    setLoading(true)
-    setRefreshCount(count => count + 1)
+    window.alert('Could not log out. Check that the C# API is running.')
   }
 
-  function selectFromList(id) {
-    setSelectedId(id)
-    setFocus({ id })
-  }
+  if (checking) return <p className="dashboard">Loading...</p>
+  if (!user) return <Login onLogin={setUser} />
 
-  const mappedRoads = roads.filter(road => getRoadPositions(road) !== null)
-
-  return (
-    <main className="dashboard">
-      <header className="page-header">
-        <div>
-          <h1>Traffic Risk Dashboard</h1>
-          <p>Road conditions and rule-based risk scores</p>
-        </div>
-        <div className="refresh">
-          {loadedAt && (
-            <small>Loaded at {loadedAt.toLocaleTimeString('en-IN')}</small>
-          )}
-          <button type="button" onClick={refresh} disabled={loading}>
-            {loading ? 'Loading...' : 'Refresh'}
-          </button>
-        </div>
-      </header>
-
-      <div className="legend">
-        {Object.entries(riskColors).map(([level, color]) => (
-          <span key={level}>
-            <i style={{ backgroundColor: color }} />
-            {level}
-          </span>
-        ))}
-      </div>
-
-      {error && <p role="alert" className="error">{error}</p>}
-
-      {!loading && !error && mappedRoads.length === 0 && (
-        <p>No roads with valid coordinates are available.</p>
-      )}
-
-      <div className="map-layout">
-        <RoadList
-          roads={roads}
-          selectedId={selectedId}
-          onSelect={selectFromList}
-        />
-        <RoadMap roads={mappedRoads} focus={focus} onSelect={setSelectedId} />
-      </div>
-
-      <p className="note">
-        Demo map: the roads use sample data and placeholder coordinates, so the
-        straight lines do not follow real roads. Traffic records are historical,
-        not live. Scores come from simple rules and are not accident
-        probabilities.
-      </p>
-    </main>
-  )
+  return <Dashboard user={user} onLogout={logout} onSessionEnd={endSession} />
 }
 
 export default App

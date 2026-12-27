@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TrafficManagement.API.Data;
@@ -44,6 +45,7 @@ namespace TrafficManagement.API.Controllers
 
         // POST: api/Accidents
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> AddAccident(Accident accident)
         {
             var roadExists = await _context.Roads

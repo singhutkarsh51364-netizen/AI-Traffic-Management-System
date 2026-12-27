@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TrafficManagement.API.Data;
@@ -39,6 +40,7 @@ namespace TrafficManagement.API.Controllers
 
         // POST: api/Roads
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> AddRoad(Road road)
         {
             _context.Roads.Add(road);

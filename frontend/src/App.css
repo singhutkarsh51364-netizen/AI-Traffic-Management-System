@@ -53,12 +53,13 @@ header p, .note {
 
 .refresh {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   color: #475569;
 }
 
-.refresh button {
+.button {
   padding: 10px 18px;
   border: 0;
   border-radius: 8px;
@@ -68,7 +69,7 @@ header p, .note {
   cursor: pointer;
 }
 
-.refresh button:disabled {
+.button:disabled {
   background: #64748b;
   cursor: default;
 }
@@ -161,4 +162,49 @@ header p, .note {
   .road-list {
     max-height: none;
   }
+}
+
+.button.secondary {
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.login-page {
+  display: grid;
+  min-height: 100vh;
+  padding: 16px;
+  place-items: center;
+}
+
+.login-card {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 380px;
+  padding: 28px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.login-card h1,
+.login-card p {
+  margin: 0;
+}
+
+.login-card h1 {
+  font-size: 24px;
+}
+
+.login-card label {
+  display: grid;
+  gap: 6px;
+}
+
+.login-card input {
+  padding: 10px 12px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  font: inherit;
 }

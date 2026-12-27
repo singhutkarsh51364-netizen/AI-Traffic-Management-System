@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import ExperimentalMl from './admin/ExperimentalMl'
 import Overview from './admin/Overview'
 import RecordsAdmin from './admin/RecordsAdmin'
 import RoadsAdmin from './admin/RoadsAdmin'
 import PageHeader from './PageHeader'
 import { useRoads } from '../useRoads'
 
-const pages = ['Overview', 'Roads', 'Traffic', 'Accidents']
+const pages = ['Overview', 'Roads', 'Traffic', 'Accidents', 'Experimental ML']
 
 function Dashboard({ user, onLogout, onSessionEnd }) {
   const roadData = useRoads(onSessionEnd)
@@ -45,6 +46,7 @@ function Dashboard({ user, onLogout, onSessionEnd }) {
       {page === 'Accidents' && (
         <RecordsAdmin key="accidents" kindName="accidents" onChanged={refresh} />
       )}
+      {page === 'Experimental ML' && <ExperimentalMl />}
     </main>
   )
 }

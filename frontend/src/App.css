@@ -488,3 +488,11 @@ th {
   height: 14px;
   border-radius: 50%;
 }
+
+.ml-warning {
+  padding: 12px 16px;
+  border: 1px solid #d9a400;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #5c4300;
+}

@@ -130,7 +130,8 @@ Passwords are stored as hashes, and login tries are limited to 10 per minute per
 
 ## Machine learning: results and why the app does not use it for risk
 
-The map and alerts use the visible rules above, not machine learning. No model trained
+The map and alerts use the visible rules above, not machine learning. Admins can see the
+results below on the **Experimental ML** page. No model trained
 so far is good enough to warn drivers.
 
 **What was wrong with the first model.** The Chattanooga (USA) sensor dataset gives each

@@ -1,0 +1,61 @@
+{
+  "status": "Experimental. Not used by the map or alerts.",
+  "data": "Chattanooga, USA, Nov 2020 to Apr 2021. Not Indian roads.",
+  "train_accidents": 523,
+  "train_rows": 13236,
+  "test_accidents": 179,
+  "test_rows": 4508,
+  "chance_auc": 0.5,
+  "chance_average_precision": 0.0397,
+  "new_model_stops_5_minutes_before": {
+    "cross_validation_auc": 0.592,
+    "test_auc": 0.576,
+    "test_auc_95_interval": [
+      0.534,
+      0.619
+    ],
+    "test_average_precision": 0.0615,
+    "test_average_precision_95_interval": [
+      0.0512,
+      0.0837
+    ],
+    "alerts": 440,
+    "correct_alerts": 29,
+    "precision": 0.0659,
+    "recall": 0.162
+  },
+  "new_model_up_to_reported_time": {
+    "cross_validation_auc": 0.616,
+    "test_auc": 0.598,
+    "test_auc_95_interval": [
+      0.554,
+      0.639
+    ],
+    "test_average_precision": 0.0661,
+    "test_average_precision_95_interval": [
+      0.0547,
+      0.0854
+    ],
+    "alerts": 431,
+    "correct_alerts": 33,
+    "precision": 0.0766,
+    "recall": 0.1844
+  },
+  "earlier_xgboost_recipe_up_to_reported_time": {
+    "cross_validation_auc": 0.546,
+    "test_auc": 0.502,
+    "test_auc_95_interval": [
+      0.463,
+      0.538
+    ],
+    "test_average_precision": 0.0402,
+    "test_average_precision_95_interval": [
+      0.036,
+      0.0467
+    ],
+    "alerts": 642,
+    "correct_alerts": 25,
+    "precision": 0.0389,
+    "recall": 0.1397
+  }
+}

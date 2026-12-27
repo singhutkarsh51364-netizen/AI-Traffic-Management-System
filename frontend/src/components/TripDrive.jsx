@@ -7,25 +7,18 @@ import {
   getNextWarning,
   riskMessages
 } from '../tripService'
+import { alertDriver, startAlerts, stopAlerts } from '../voice'
 
 const WARN_AHEAD_METRES = 500
 const OFF_ROUTE_METRES = 100
 const DEMO_SECONDS = 60
 
-// Speaks the message, and vibrates on phones that support it.
-function alertDriver(text) {
-  if (window.speechSynthesis) {
-    const speech = new SpeechSynthesisUtterance(text)
-    speech.lang = 'en-IN'
-    window.speechSynthesis.speak(speech)
-  }
-  navigator.vibrate?.(300)
-}
-
 // Moves along the chosen route, using the demo car or the device's GPS.
-function TripDrive({ route, areas, mode, onPosition, onStop }) {
+function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
   const [along, setAlong] = useState(0)
   const [voice, setVoice] = useState(true)
+  const [retest, setRetest] = useState(null)
+  const canSpeak = retest ?? voiceWorks
   const [playing, setPlaying] = useState(mode === 'demo')
   const [offRoute, setOffRoute] = useState(null)
   const [gpsMessage, setGpsMessage] = useState('Waiting for GPS...')
@@ -94,7 +87,6 @@ function TripDrive({ route, areas, mode, onPosition, onStop }) {
     if (voice && aheadSpeech) alertDriver(aheadSpeech)
   }, [voice, aheadSpeech])
 
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
 
   function jumpTo(index) {
     setPlaying(false)
@@ -149,11 +141,31 @@ function TripDrive({ route, areas, mode, onPosition, onStop }) {
           checked={voice}
           onChange={event => {
             setVoice(event.target.checked)
-            window.speechSynthesis?.cancel()
+            stopAlerts()
           }}
         />
         Voice alerts
       </label>
+      {voice && canSpeak === false && (
+        <p role="status">
+          This browser did not start speaking. You will hear a chime instead. For
+          spoken alerts, try Chrome or Edge, and check that this tab is not muted.
+        </p>
+      )}
+      {voice && (
+        <div className="place-actions">
+          <button
+            type="button"
+            className="button secondary"
+            onClick={async () => {
+              stopAlerts()
+              setRetest(await startAlerts())
+            }}
+          >
+            Test voice
+          </button>
+        </div>
+      )}
 
       <div className="place-actions">
         {mode === 'demo' && (

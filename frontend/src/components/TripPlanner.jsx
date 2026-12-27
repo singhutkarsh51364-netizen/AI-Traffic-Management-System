@@ -12,6 +12,7 @@ import {
   isAccidentProne
 } from '../tripService'
 import { useRoads } from '../useRoads'
+import { startAlerts, stopAlerts } from '../voice'
 
 // Set VITE_DEMO_DATA=false only after real, checked accident data is entered.
 const isDemo = import.meta.env.VITE_DEMO_DATA !== 'false'
@@ -48,6 +49,8 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
   const [message, setMessage] = useState('')
   const [tripMode, setTripMode] = useState(null)
   const [position, setPosition] = useState(null)
+  // null until the browser has been asked to speak
+  const [voiceWorks, setVoiceWorks] = useState(null)
 
   // Find routes as soon as both places are chosen.
   useEffect(() => {
@@ -92,7 +95,13 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     setMessage(other ? 'Finding routes...' : '')
   }
 
+  function startTrip(mode) {
+    setTripMode(mode)
+    startAlerts().then(setVoiceWorks)
+  }
+
   function stopTrip() {
+    stopAlerts()
     setTripMode(null)
     setPosition(null)
   }
@@ -105,7 +114,10 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
         title="Plan your trip"
         subtitle="Choose a destination, compare routes and see accident-prone areas"
         user={user}
-        onLogout={onLogout}
+        onLogout={() => {
+          stopAlerts()
+          onLogout()
+        }}
         roadData={roadData}
       />
 
@@ -126,6 +138,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
         <aside className="trip-panel">
           {tripMode && route ? (
             <TripDrive
+              voiceWorks={voiceWorks}
               route={route}
               areas={areasByRoute[selectedRoute]}
               mode={tripMode}
@@ -174,13 +187,13 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                     ))}
                   </div>
                   <div className="place-actions">
-                    <button type="button" className="button" onClick={() => setTripMode('demo')}>
+                    <button type="button" className="button" onClick={() => startTrip('demo')}>
                       Start demo drive
                     </button>
                     <button
                       type="button"
                       className="button secondary"
-                      onClick={() => setTripMode('gps')}
+                      onClick={() => startTrip('gps')}
                     >
                       Start with GPS
                     </button>

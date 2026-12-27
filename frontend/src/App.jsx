@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Dashboard from './components/Dashboard'
 import Login from './components/Login'
+import TripPlanner from './components/TripPlanner'
 import './App.css'
 
 function App() {
@@ -34,7 +35,8 @@ function App() {
   if (checking) return <p className="dashboard">Loading...</p>
   if (!user) return <Login onLogin={setUser} />
 
-  return <Dashboard user={user} onLogout={logout} onSessionEnd={endSession} />
+  const Screen = user.role === 'Admin' ? Dashboard : TripPlanner
+  return <Screen user={user} onLogout={logout} onSessionEnd={endSession} />
 }
 
 export default App

@@ -2,12 +2,12 @@ import { useEffect, useRef } from 'react'
 import {
   MapContainer,
   Polyline,
-  Popup,
   TileLayer,
   useMap
 } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { formatDate, getRiskColor, getRoadPositions } from '../roadUtils'
+import RoadPopup from './RoadPopup'
+import { getRiskColor, getRoadPositions } from '../roadUtils'
 
 const defaultCenter = [28.672, 77.4615]
 
@@ -47,31 +47,6 @@ function FocusRoad({ focus, roads, lines }) {
   }, [focus, roads, lines, map])
 
   return null
-}
-
-function RoadPopup({ road }) {
-  return (
-    <Popup>
-      <strong>{road.roadName}</strong>
-      <p>{road.city} · {road.roadType}</p>
-      <p>Risk: {road.riskLevel}</p>
-      <p>Score: {road.riskScore ?? 'Unknown'}</p>
-      <p>Vehicles counted: {road.vehicleCount ?? 'Unknown'}</p>
-      <p>
-        Average speed:{' '}
-        {road.averageSpeed == null ? 'Unknown' : `${road.averageSpeed} km/h`}
-      </p>
-      <p>Congestion: {road.congestionLevel ?? 'Unknown'}</p>
-      <p>Recorded accidents: {road.accidentCount}</p>
-      <p>Traffic recorded: {formatDate(road.trafficRecordedAt)} (not live)</p>
-      <strong>Risk reasons</strong>
-      <ul>
-        {road.reasons.map(reason => (
-          <li key={reason}>{reason}</li>
-        ))}
-      </ul>
-    </Popup>
-  )
 }
 
 // Expects only roads that getRoadPositions() can draw.

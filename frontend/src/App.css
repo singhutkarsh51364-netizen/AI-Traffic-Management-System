@@ -208,3 +208,109 @@ header p, .note {
   border-radius: 8px;
   font: inherit;
 }
+
+.trip-layout {
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+
+.trip-panel {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.trip-panel h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.trip-panel p {
+  margin: 0 0 8px;
+}
+
+.place,
+.drive {
+  padding: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.place .chosen {
+  font-weight: bold;
+}
+
+.place form,
+.place-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.place-actions {
+  margin: 10px 0;
+}
+
+.place input {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.button.secondary:disabled {
+  color: #64748b;
+  background: #f1f5f9;
+}
+
+.button.secondary[aria-pressed='true'] {
+  border-color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.results {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.routes {
+  display: grid;
+  gap: 8px;
+}
+
+.next-step {
+  display: grid;
+  gap: 4px;
+  font-size: 20px;
+}
+
+.warning {
+  padding: 12px;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  color: #78350f;
+  background: #fef3c7;
+}
+
+@media (max-width: 760px) {
+  .trip-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

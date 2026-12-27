@@ -1,0 +1,132 @@
+import { findNearbyStretch, getCumulativeDistances } from './geo.js'
+import { getRoadPositions } from './roadUtils.js'
+
+// Free public services with fair-use limits: fine for a demo, not for heavy use.
+// To use your own servers, set these names in frontend/.env.local
+const env = import.meta.env ?? {}
+const searchUrl = env.VITE_SEARCH_URL ?? 'https://nominatim.openstreetmap.org/search'
+const routeUrl =
+  env.VITE_ROUTE_URL ?? 'https://router.project-osrm.org/route/v1/driving'
+
+// A road counts as "on the route" when the route passes this close to it.
+export const NEARBY_METRES = 100
+
+export async function searchPlaces(text, signal) {
+  const query = new URLSearchParams({
+    q: text,
+    format: 'jsonv2',
+    limit: '5',
+    countrycodes: 'in',
+    // Prefer places around Ghaziabad, but still allow the rest of India.
+    viewbox: '77.0,28.9,77.8,28.4'
+  })
+  const response = await fetch(`${searchUrl}?${query}`, { signal })
+  if (!response.ok) throw new Error(`Search error: ${response.status}`)
+
+  const places = await response.json()
+  return places.map(place => ({
+    label: place.display_name,
+    point: [Number(place.lat), Number(place.lon)]
+  }))
+}
+
+const turnNames = {
+  left: 'left',
+  right: 'right',
+  'slight left': 'slightly left',
+  'slight right': 'slightly right',
+  'sharp left': 'sharply left',
+  'sharp right': 'sharply right'
+}
+
+export function describeStep({ maneuver, name }) {
+  const onto = name ? ` onto ${name}` : ''
+  const turn = turnNames[maneuver.modifier]
+
+  if (maneuver.type === 'depart') return name ? `Start on ${name}` : 'Start'
+  if (maneuver.type === 'arrive') return 'You have reached your destination'
+  if (maneuver.type === 'roundabout' || maneuver.type === 'rotary') {
+    return maneuver.exit
+      ? `At the roundabout, take exit ${maneuver.exit}${onto}`
+      : `Enter the roundabout${onto}`
+  }
+  if (maneuver.modifier === 'uturn') return `Make a U-turn${onto}`
+  if (maneuver.type === 'merge') return `Merge${onto}`
+  if (turn) return `Turn ${turn}${onto}`
+  return name ? `Continue on ${name}` : 'Continue straight'
+}
+
+export async function findRoutes(start, end, signal) {
+  const places = [start, end].map(([lat, lng]) => `${lng},${lat}`).join(';')
+  const response = await fetch(
+    `${routeUrl}/${places}?alternatives=true&overview=full&geometries=geojson&steps=true`,
+    { signal }
+  )
+  // The service answers 400 with a code when no road connects the two places.
+  const result = await response.json().catch(() => null)
+  if (result?.code === 'NoRoute' || result?.code === 'NoSegment') return []
+  if (!response.ok || result?.code !== 'Ok') {
+    throw new Error(`Route error: ${response.status}`)
+  }
+
+  return result.routes.map(route => {
+    const path = route.geometry.coordinates.map(([lng, lat]) => [lat, lng])
+    const distances = getCumulativeDistances(path)
+    const steps = []
+    let along = 0
+
+    for (const step of route.legs.flatMap(leg => leg.steps)) {
+      // Leaving a roundabout is already covered by "take exit".
+      if (!step.maneuver.type.startsWith('exit ')) {
+        steps.push({ text: describeStep(step), along })
+      }
+      along += step.distance
+    }
+
+    return {
+      path,
+      distances,
+      length: distances[distances.length - 1],
+      duration: route.duration,
+      steps
+    }
+  })
+}
+
+// Accident-prone here means: at least one recorded accident AND a High or
+// Medium rule-based score. It is not a prediction.
+export function isAccidentProne(road) {
+  return (
+    road.accidentCount > 0 &&
+    (road.riskLevel === 'High' || road.riskLevel === 'Medium') &&
+    getRoadPositions(road) !== null
+  )
+}
+
+export function findAreasOnRoute(route, roads) {
+  return roads
+    .filter(isAccidentProne)
+    .flatMap(road => {
+      const stretch = findNearbyStretch(
+        route.path,
+        route.distances,
+        getRoadPositions(road),
+        NEARBY_METRES
+      )
+      return stretch ? [{ road, ...stretch }] : []
+    })
+    .sort((a, b) => a.from - b.from)
+}
+
+export function formatDistance(metres) {
+  return metres < 1000
+    ? `${Math.round(metres / 10) * 10} m`
+    : `${(metres / 1000).toFixed(1)} km`
+}
+
+export function formatDuration(seconds) {
+  const minutes = Math.max(1, Math.round(seconds / 60))
+  return minutes < 60
+    ? `${minutes} min`
+    : `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+}

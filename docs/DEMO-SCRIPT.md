@@ -5,7 +5,7 @@ Before you start: run the API and the website, and check that you have internet.
 1. **Introduce it (20 seconds).** "This app shows road risk on a map and warns drivers
    about roads with recorded accidents. I used React, ASP.NET Core and SQL Server. The
    data you see is sample data."
-2. **Plan a trip (60 seconds).** Click **Continue as guest**. Search `Raj Nagar Ghaziabad`
+2. **Plan a trip (60 seconds).** Click **Plan a trip as a guest**. Search `Raj Nagar Ghaziabad`
    as the start and `Govindpuram Ghaziabad` as the destination. Point at the route card:
    it names the accident-prone area and says how much of the route has data.
 3. **Drive it (40 seconds).** Click **Start demo drive** with the sound on. Wait for the

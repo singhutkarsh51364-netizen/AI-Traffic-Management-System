@@ -41,8 +41,11 @@ namespace TrafficManagement.API.Controllers
         // POST: api/Roads
         [HttpPost]
         [Authorize(Roles = AppRoles.Admin)]
-        public async Task<IActionResult> AddRoad(Road road)
+        public async Task<IActionResult> AddRoad(RoadInput input)
         {
+            var road = new Road();
+            input.CopyTo(road);
+
             _context.Roads.Add(road);
             await _context.SaveChangesAsync();
 
@@ -51,6 +54,23 @@ namespace TrafficManagement.API.Controllers
                 new { id = road.Id },
                 road
             );
+        }
+
+        // PUT: api/Roads/1
+        // To hide a road, set isActive to false. Its records are kept.
+        [HttpPut("{id}")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> UpdateRoad(int id, RoadInput input)
+        {
+            var road = await _context.Roads.FindAsync(id);
+
+            if (road == null)
+                return NotFound("Road not found.");
+
+            input.CopyTo(road);
+            await _context.SaveChangesAsync();
+
+            return Ok(road);
         }
     }
 }

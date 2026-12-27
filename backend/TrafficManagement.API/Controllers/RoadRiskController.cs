@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TrafficManagement.API.Data;
+using TrafficManagement.API.Services;
 
 namespace TrafficManagement.API.Controllers
 {
@@ -43,82 +44,14 @@ namespace TrafficManagement.API.Controllers
                     .Where(a => a.RoadId == road.Id)
                     .ToList();
 
-                int score = 0;
-                var reasons = new List<string>();
-
-                if (latestTraffic != null)
-                {
-                    string congestion =
-                        latestTraffic.CongestionLevel?.Trim()
-                        .ToLowerInvariant() ?? "";
-
-                    if (congestion == "high")
-                    {
-                        score += 40;
-                        reasons.Add("High traffic congestion");
-                    }
-                    else if (congestion == "medium" ||
-                             congestion == "moderate")
-                    {
-                        score += 20;
-                        reasons.Add("Moderate traffic congestion");
-                    }
-                    else if (congestion == "low")
-                    {
-                        reasons.Add("Low traffic congestion");
-                    }
-                }
-                else
-                {
-                    reasons.Add("No traffic record available");
-                }
-
-                int accidentPoints =
-                    Math.Min(roadAccidents.Count * 10, 30);
-
-                score += accidentPoints;
-
-                if (roadAccidents.Count > 0)
-                {
-                    reasons.Add(
-                        $"{roadAccidents.Count} recorded accident(s)");
-                }
-
-                bool hasHighSeverity = roadAccidents.Any(a =>
-                    string.Equals(
-                        a.Severity?.Trim(),
-                        "High",
-                        StringComparison.OrdinalIgnoreCase));
-
-                if (hasHighSeverity)
-                {
-                    score += 20;
-                    reasons.Add("High-severity accident recorded");
-                }
-
-                if (latestTraffic != null &&
-                    road.SpeedLimit.HasValue &&
-                    road.SpeedLimit.Value > 0 &&
-                    latestTraffic.AverageSpeed > road.SpeedLimit.Value)
-                {
-                    score += 10;
-                    reasons.Add("Average speed above speed limit");
-                }
+                var risk = RiskScorer.Calculate(
+                    road.SpeedLimit, latestTraffic, roadAccidents);
 
                 bool hasCoordinates =
                     road.StartLatitude.HasValue &&
                     road.StartLongitude.HasValue &&
                     road.EndLatitude.HasValue &&
                     road.EndLongitude.HasValue;
-
-                string riskLevel = latestTraffic == null &&
-                                   roadAccidents.Count == 0
-                    ? "Unknown"
-                    : score >= 60
-                        ? "High"
-                        : score >= 30
-                            ? "Medium"
-                            : "Low";
 
                 return new
                 {
@@ -134,15 +67,14 @@ namespace TrafficManagement.API.Controllers
                     road.EndLatitude,
                     road.EndLongitude,
                     HasCoordinates = hasCoordinates,
-                    RiskScore = riskLevel == "Unknown"
-                        ? (int?)null : score,
-                    RiskLevel = riskLevel,
+                    RiskScore = risk.Score,
+                    RiskLevel = risk.Level,
                     AccidentCount = roadAccidents.Count,
                     VehicleCount = latestTraffic?.VehicleCount,
                     AverageSpeed = latestTraffic?.AverageSpeed,
                     CongestionLevel = latestTraffic?.CongestionLevel,
                     TrafficRecordedAt = latestTraffic?.RecordedAt,
-                    Reasons = reasons
+                    Reasons = risk.Reasons
                 };
             }).ToList();
 

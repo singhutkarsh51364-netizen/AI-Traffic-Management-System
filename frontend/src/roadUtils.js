@@ -43,3 +43,25 @@ export function formatDate(value) {
     ? 'No record'
     : date.toLocaleDateString('en-IN', { dateStyle: 'medium' })
 }
+
+export function formatDateTime(value) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Unknown'
+    : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+export function formatAge(value) {
+  if (!value) return 'no record'
+  const days = Math.floor((Date.now() - new Date(value).getTime()) / 86400000)
+  if (days < 1) return 'less than a day old'
+  return days === 1 ? '1 day old' : `${days} days old`
+}
+
+// Current local time in the form that <input type="datetime-local"> needs.
+export function getLocalNow() {
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16)
+}

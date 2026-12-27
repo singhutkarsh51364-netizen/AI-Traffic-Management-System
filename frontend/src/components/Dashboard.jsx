@@ -1,23 +1,16 @@
 import { useState } from 'react'
+import Overview from './admin/Overview'
+import RecordsAdmin from './admin/RecordsAdmin'
+import RoadsAdmin from './admin/RoadsAdmin'
 import PageHeader from './PageHeader'
-import RoadList from './RoadList'
-import RoadMap from './RoadMap'
-import { getRoadPositions, riskColors } from '../roadUtils'
 import { useRoads } from '../useRoads'
+
+const pages = ['Overview', 'Roads', 'Traffic', 'Accidents']
 
 function Dashboard({ user, onLogout, onSessionEnd }) {
   const roadData = useRoads(onSessionEnd)
-  const { roads, error, loading } = roadData
-  const [selectedId, setSelectedId] = useState(null)
-  // A new object on every list click, so clicking the same road works again.
-  const [focus, setFocus] = useState(null)
-
-  function selectFromList(id) {
-    setSelectedId(id)
-    setFocus({ id })
-  }
-
-  const mappedRoads = roads.filter(road => getRoadPositions(road) !== null)
+  const [page, setPage] = useState('Overview')
+  const { roads, loading, error, refresh } = roadData
 
   return (
     <main className="dashboard">
@@ -29,36 +22,29 @@ function Dashboard({ user, onLogout, onSessionEnd }) {
         roadData={roadData}
       />
 
-      <div className="legend">
-        {Object.entries(riskColors).map(([level, color]) => (
-          <span key={level}>
-            <i style={{ backgroundColor: color }} />
-            {level}
-          </span>
+      <nav className="tabs" aria-label="Admin pages">
+        {pages.map(name => (
+          <button
+            key={name}
+            type="button"
+            aria-current={name === page ? 'page' : undefined}
+            onClick={() => setPage(name)}
+          >
+            {name}
+          </button>
         ))}
-      </div>
+      </nav>
 
       {error && <p role="alert" className="error">{error}</p>}
 
-      {!loading && !error && mappedRoads.length === 0 && (
-        <p>No roads with valid coordinates are available.</p>
+      {page === 'Overview' && <Overview roads={roads} loading={loading} error={error} />}
+      {page === 'Roads' && <RoadsAdmin onChanged={refresh} />}
+      {page === 'Traffic' && (
+        <RecordsAdmin key="traffic" kindName="traffic" onChanged={refresh} />
       )}
-
-      <div className="map-layout">
-        <RoadList
-          roads={roads}
-          selectedId={selectedId}
-          onSelect={selectFromList}
-        />
-        <RoadMap roads={mappedRoads} focus={focus} onSelect={setSelectedId} />
-      </div>
-
-      <p className="note">
-        Demo map: the roads use sample data and placeholder coordinates, so the
-        straight lines do not follow real roads. Traffic records are historical,
-        not live. Scores come from simple rules and are not accident
-        probabilities.
-      </p>
+      {page === 'Accidents' && (
+        <RecordsAdmin key="accidents" kindName="accidents" onChanged={refresh} />
+      )}
     </main>
   )
 }

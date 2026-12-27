@@ -46,13 +46,26 @@ namespace TrafficManagement.API.Controllers
         // POST: api/Accidents
         [HttpPost]
         [Authorize(Roles = AppRoles.Admin)]
-        public async Task<IActionResult> AddAccident(Accident accident)
+        public async Task<IActionResult> AddAccident(AccidentInput input)
         {
             var roadExists = await _context.Roads
-                .AnyAsync(r => r.Id == accident.RoadId);
+                .AnyAsync(r => r.Id == input.RoadId);
 
             if (!roadExists)
                 return BadRequest("Road does not exist.");
+
+            var accident = new Accident
+            {
+                RoadId = input.RoadId,
+                AccidentDateTime = input.AccidentDateTime!.Value,
+                Severity = input.Severity,
+                WeatherCondition = input.WeatherCondition.Trim(),
+                LightCondition = input.LightCondition.Trim(),
+                Description = string.IsNullOrWhiteSpace(input.Description)
+                    ? null
+                    : input.Description.Trim(),
+                VehiclesInvolved = input.VehiclesInvolved
+            };
 
             _context.Accidents.Add(accident);
             await _context.SaveChangesAsync();
@@ -62,6 +75,22 @@ namespace TrafficManagement.API.Controllers
                 new { id = accident.Id },
                 accident
             );
+        }
+
+        // DELETE: api/Accidents/1
+        [HttpDelete("{id}")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var record = await _context.Accidents.FindAsync(id);
+
+            if (record == null)
+                return NotFound("Record not found.");
+
+            _context.Accidents.Remove(record);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

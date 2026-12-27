@@ -74,6 +74,7 @@ function TripMap({
   areas,
   start,
   end,
+  endName = 'Destination',
   routes,
   selectedRoute,
   onSelectRoute,
@@ -125,7 +126,7 @@ function TripMap({
       ))}
 
       <Place place={start} name="Start" color="#0f172a" />
-      <Place place={end} name="Destination" color="#7c3aed" />
+      <Place place={end} name={endName} color="#7c3aed" />
       {position && (
         <CircleMarker
           center={position}

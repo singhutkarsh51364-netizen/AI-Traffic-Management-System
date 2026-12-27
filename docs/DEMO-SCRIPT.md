@@ -14,13 +14,13 @@ Before you start: run the API and the website, and check that you have internet.
 4. **Show the Admin side (45 seconds).** Log in as Admin. Click a road and read the
    reasons for its score. Add a High-severity accident to DEMO - Garden Road, open
    **Overview**, and show the score going from 10 to 40. Then delete that record.
-5. **Close honestly (15 seconds).** "I also trained an XGBoost model. Its test precision
-   was about 3 percent, so I kept simple, tested rules instead of showing predictions I
-   could not trust."
+5. **Close honestly (15 seconds).** "I also trained machine learning models. The first
+   was no better than guessing. After fixing the features and the testing, the new one
+   scored 0.58, where 0.5 is guessing. That is too weak for warnings, so I kept rules."
 
 ## Questions you may get
 
-- **Why rules and not AI?** The model did worse than a simple baseline on accuracy, and
+- **Why rules and not AI?** About 93 of 100 warnings from the best model were false, and
   wrong warnings are harmful. The rules can be read, explained and tested.
 - **How are logins protected?** Passwords are hashed, the login cookie cannot be read by
   JavaScript, the API checks the Admin role, and login tries are limited.
@@ -34,6 +34,7 @@ Before you start: run the API and the website, and check that you have internet.
 - Developed route planning with OpenStreetMap and OSRM, including GPS tracking, turn
   directions and spoken alerts near roads with recorded accidents.
 - Created explainable risk-scoring rules and input checks, covered by automated tests.
-- Trained and evaluated an XGBoost model on imbalanced traffic data, and chose rule-based
-  scoring after the model failed to beat a simple baseline on accuracy.
+- Evaluated accident models on 18,000 traffic sensor files, found that random splitting
+  mixed related records, retested with grouped splits (AUC 0.50 to 0.58), and kept
+  rule-based scoring because the result was too weak for driver warnings.
 - Secured the API with hashed passwords, role checks and login rate limiting.

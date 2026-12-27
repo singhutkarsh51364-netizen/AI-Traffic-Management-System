@@ -130,16 +130,44 @@ Passwords are stored as hashes, and login tries are limited to 10 per minute per
 
 ## Machine learning: results and why the app does not use it for risk
 
-An XGBoost model was trained on a Chattanooga traffic dataset (5,597 training,
-1,866 validation and 1,866 test records). On the test set it reached:
+The map and alerts use the visible rules above, not machine learning. No model trained
+so far is good enough to warn drivers.
 
-| Precision | Recall | F1 | Average precision | Accuracy |
-|---|---|---|---|---|
-| 0.034 | 0.361 | 0.062 | 0.043 | 0.576 |
+**What was wrong with the first model.** The Chattanooga (USA) sensor dataset gives each
+accident about 24 comparison days at the same place, weekday and time. The first XGBoost
+model looked only at raw sensor values and split these related records randomly between
+training and testing. The new script, `train_unusual_traffic_model.py`, compares each day
+with the usual traffic on the other days, and keeps related records together.
 
-Always answering "no accident" gives 0.961 accuracy, so this model is **not** good enough
-to warn drivers. The map uses the visible rules above instead. The Python service still
-runs on its own for experiments, with an older model trained on a very small dataset:
+In its original test the first model had precision 0.034, recall 0.361 and average
+precision 0.043. I then compared five model types using training data only. A simple
+logistic regression did best, and it was tested on accidents it had never seen.
+
+Results on 179 accidents (4,508 records) that were kept out of training:
+
+| Model | Uses data up to | AUC (0.5 = guessing) | Average precision (guessing = 0.040) | Precision | Recall |
+|---|---|---|---|---|---|
+| First XGBoost recipe, retrained | the reported time | 0.502 | 0.040 | 0.039 | 0.140 |
+| New model | the reported time | 0.598 | 0.066 | 0.077 | 0.184 |
+| New model | 5 minutes before | 0.576 (95% range 0.534 to 0.619) | 0.062 | 0.066 | 0.162 |
+
+The new model finds a small real pattern, but about 93 of 100 warnings would still be
+false and it misses about 84 of 100 accidents. Other limits:
+
+- About 4% of the records are accidents because of how the dataset was made. On real roads
+  accidents are far rarer, so precision would be much lower.
+- "Usual traffic" was calculated from days before and after, which a live system cannot do.
+- The data is from motorways in one US city, not from Indian roads.
+- The weather column cannot help: comparison days carry the weather of the accident day.
+
+The Indian roads dataset (20,000 rows) contains only accidents, so it cannot teach a model
+when accidents do not happen. A severity model on it scored AUC 0.50, the same as guessing.
+
+A useful model would need real local accident records with place, date and time, plus
+traffic, weather and road data for the same roads, including the times with no accident.
+
+The Python service still runs on its own for experiments, with an older model trained on
+a very small dataset:
 
 ```powershell
 cd ml-service

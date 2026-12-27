@@ -42,11 +42,19 @@ function Login({ onLogin }) {
     <main className="login-page">
       <form className="login-card" onSubmit={handleSubmit}>
         <h1>Traffic Risk Dashboard</h1>
-        <p>Log in as Admin or User to continue.</p>
+        <p>Plan a trip as a guest, or log in.</p>
+
+        <button
+          type="button"
+          className="button"
+          onClick={() => onLogin({ username: 'Guest', role: 'Guest' })}
+        >
+          Continue as guest
+        </button>
 
         <label>
           Username
-          <input name="username" autoComplete="username" maxLength={50} required autoFocus />
+          <input name="username" autoComplete="username" maxLength={50} required />
         </label>
         <label>
           Password
@@ -61,7 +69,7 @@ function Login({ onLogin }) {
 
         {error && <p role="alert" className="error">{error}</p>}
 
-        <button type="submit" className="button" disabled={sending}>
+        <button type="submit" className="button secondary" disabled={sending}>
           {sending ? 'Logging in...' : 'Log in'}
         </button>
       </form>

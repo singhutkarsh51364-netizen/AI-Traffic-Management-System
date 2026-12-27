@@ -44,3 +44,6 @@ ml-service/chattanooga_features_model.pkl
 ml-service/chattanooga_random_forest.pkl
 ml-service/chattanooga_xgboost_model.pkl
 ml-service/indian_severity_model*.pkl
+
+# Files made by deploy/publish.ps1
+deploy/output/

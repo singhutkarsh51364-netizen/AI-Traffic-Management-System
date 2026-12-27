@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TrafficManagement.API.Data;
@@ -16,7 +17,9 @@ namespace TrafficManagement.API.Controllers
             _context = context;
         }
 
+        // Guests can read this, so that visitors can plan a trip
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> GetRoadRisk()
         {
             var roads = await _context.Roads

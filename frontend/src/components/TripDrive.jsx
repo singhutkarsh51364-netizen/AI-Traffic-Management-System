@@ -1,23 +1,31 @@
 import { useEffect, useState } from 'react'
 import { getPointAt, locateOnPath } from '../geo'
-import { formatDistance } from '../tripService'
+import { getRiskColor } from '../roadUtils'
+import {
+  formatDistance,
+  getAreaAt,
+  getNextWarning,
+  riskMessages
+} from '../tripService'
 
 const WARN_AHEAD_METRES = 500
 const OFF_ROUTE_METRES = 100
 const DEMO_SECONDS = 60
 
-function getWarning(areas, along) {
-  const area = areas.find(item => item.to >= along)
-  if (!area || area.from - along > WARN_AHEAD_METRES) return null
-
-  const where =
-    area.from > along ? `in ${formatDistance(area.from - along)}` : 'here now'
-  return `Accident-prone area ${where}: ${area.road.roadName} (${area.road.riskLevel} risk). Drive carefully.`
+// Speaks the message, and vibrates on phones that support it.
+function alertDriver(text) {
+  if (window.speechSynthesis) {
+    const speech = new SpeechSynthesisUtterance(text)
+    speech.lang = 'en-IN'
+    window.speechSynthesis.speak(speech)
+  }
+  navigator.vibrate?.(300)
 }
 
 // Moves along the chosen route, using the demo car or the device's GPS.
 function TripDrive({ route, areas, mode, onPosition, onStop }) {
   const [along, setAlong] = useState(0)
+  const [voice, setVoice] = useState(true)
   const [playing, setPlaying] = useState(mode === 'demo')
   const [offRoute, setOffRoute] = useState(null)
   const [gpsMessage, setGpsMessage] = useState('Waiting for GPS...')
@@ -65,7 +73,28 @@ function TripDrive({ route, areas, mode, onPosition, onStop }) {
   const nextStep = route.steps[next]
   // Without a GPS fix, or away from the route, the place on the route is unknown.
   const placeKnown = mode === 'demo' || (!gpsMessage && offRoute === null)
-  const warning = placeKnown && !arrived ? getWarning(areas, along) : null
+  const here = getAreaAt(areas, along)
+  const ahead = getNextWarning(areas, along, WARN_AHEAD_METRES)
+  const level = here?.road.riskLevel ?? 'Unknown'
+  const active = placeKnown && !arrived
+
+  // Each of these changes only once per road, so nothing is spoken twice.
+  const hereSpeech =
+    active && here ? `${riskMessages[level]} on ${here.road.roadName}.` : ''
+  const aheadSpeech =
+    active && ahead
+      ? `${riskMessages[ahead.road.riskLevel]} area ahead: ${ahead.road.roadName}. Drive carefully.`
+      : ''
+
+  useEffect(() => {
+    if (voice && hereSpeech) alertDriver(hereSpeech)
+  }, [voice, hereSpeech])
+
+  useEffect(() => {
+    if (voice && aheadSpeech) alertDriver(aheadSpeech)
+  }, [voice, aheadSpeech])
+
+  useEffect(() => () => window.speechSynthesis?.cancel(), [])
 
   function jumpTo(index) {
     setPlaying(false)
@@ -98,7 +127,33 @@ function TripDrive({ route, areas, mode, onPosition, onStop }) {
         </>
       )}
 
-      {warning && <p className="warning" role="alert">{warning}</p>}
+      {active && (
+        <p className="risk-here">
+          <i style={{ backgroundColor: getRiskColor(level) }} />
+          <span>
+            Here: <strong>{riskMessages[level]}</strong>
+            {here && ` (${here.road.roadName})`}
+          </span>
+        </p>
+      )}
+      {active && ahead && (
+        <p className="warning" role="alert">
+          {riskMessages[ahead.road.riskLevel]} area in {formatDistance(ahead.from - along)}:{' '}
+          {ahead.road.roadName}. Drive carefully.
+        </p>
+      )}
+
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={voice}
+          onChange={event => {
+            setVoice(event.target.checked)
+            window.speechSynthesis?.cancel()
+          }}
+        />
+        Voice alerts
+      </label>
 
       <div className="place-actions">
         {mode === 'demo' && (

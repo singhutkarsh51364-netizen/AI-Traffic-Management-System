@@ -475,3 +475,16 @@ th {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.risk-here {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.risk-here i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}

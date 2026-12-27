@@ -103,19 +103,53 @@ export function isAccidentProne(road) {
   )
 }
 
+// Every road with map coordinates that the route passes, in driving order.
 export function findAreasOnRoute(route, roads) {
   return roads
-    .filter(isAccidentProne)
     .flatMap(road => {
-      const stretch = findNearbyStretch(
-        route.path,
-        route.distances,
-        getRoadPositions(road),
-        NEARBY_METRES
-      )
+      const line = getRoadPositions(road)
+      const stretch =
+        line && findNearbyStretch(route.path, route.distances, line, NEARBY_METRES)
       return stretch ? [{ road, ...stretch }] : []
     })
     .sort((a, b) => a.from - b.from)
+}
+
+// Never says "safe": a missing accident record is not proof of safety.
+export const riskMessages = {
+  High: 'High risk',
+  Medium: 'Medium risk',
+  Low: 'Low recorded risk',
+  Unknown: 'Not enough data'
+}
+const levels = Object.keys(riskMessages)
+
+// The road the driver is on now. If roads overlap, the higher risk wins.
+export function getAreaAt(areas, along) {
+  return areas
+    .filter(area => area.from <= along && area.to >= along)
+    .sort((a, b) => levels.indexOf(a.road.riskLevel) - levels.indexOf(b.road.riskLevel))[0]
+}
+
+export function getNextWarning(areas, along, limit) {
+  return areas.find(
+    ({ road, from }) =>
+      from > along &&
+      from - along <= limit &&
+      (road.riskLevel === 'High' || road.riskLevel === 'Medium')
+  )
+}
+
+// How many metres of the route have enough data for a risk level.
+export function getCoveredLength(areas) {
+  let covered = 0
+  let end = 0
+  for (const { road, from, to } of areas) {
+    if (road.riskLevel === 'Unknown') continue
+    covered += Math.max(0, to - Math.max(from, end))
+    end = Math.max(end, to)
+  }
+  return covered
 }
 
 export function formatDistance(metres) {

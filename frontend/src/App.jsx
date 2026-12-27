@@ -20,6 +20,11 @@ function App() {
   const endSession = useCallback(() => setUser(null), [])
 
   async function logout() {
+    if (user.role === 'Guest') {
+      endSession()
+      return
+    }
+
     try {
       const response = await fetch('/api/auth/logout', { method: 'POST' })
       if (response.ok) {

@@ -22,7 +22,9 @@ builder.Services.AddHttpClient<AccidentPredictionService>(client =>
 // Register SQL Server database connection
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        // Try again when a cloud database is waking up or briefly unavailable
+        sql => sql.EnableRetryOnFailure()
     )
 );
 
@@ -83,12 +85,17 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// When published, the React app is served from the wwwroot folder
+app.UseStaticFiles();
+
 app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapFallback("/api/{**path}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 await LoginSeeder.SeedAsync(app);
 

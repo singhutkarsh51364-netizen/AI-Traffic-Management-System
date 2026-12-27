@@ -14,9 +14,9 @@ function PageHeader({ title, subtitle, user, onLogout, roadData }) {
         <button type="button" className="button" onClick={refresh} disabled={loading}>
           {loading ? 'Loading...' : 'Refresh'}
         </button>
-        <span>{user.username} ({user.role})</span>
+        <span>{user.role === 'Guest' ? 'Guest' : `${user.username} (${user.role})`}</span>
         <button type="button" className="button secondary" onClick={onLogout}>
-          Log out
+          {user.role === 'Guest' ? 'Log in' : 'Log out'}
         </button>
       </div>
     </header>

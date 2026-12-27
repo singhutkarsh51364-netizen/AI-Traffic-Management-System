@@ -8,9 +8,35 @@ import {
   findRoutes,
   formatDistance,
   formatDuration,
+  getCoveredLength,
   isAccidentProne
 } from '../tripService'
 import { useRoads } from '../useRoads'
+
+// Set VITE_DEMO_DATA=false only after real, checked accident data is entered.
+const isDemo = import.meta.env.VITE_DEMO_DATA !== 'false'
+
+function RouteRisk({ route, areas }) {
+  const prone = areas.filter(({ road }) => isAccidentProne(road))
+  const covered = getCoveredLength(areas)
+
+  return (
+    <>
+      <small>
+        {prone.length === 0
+          ? 'No accident-prone area in our records'
+          : `Accident-prone: ${prone
+              .map(({ road }) => `${road.roadName} (${road.riskLevel})`)
+              .join(', ')}`}
+      </small>
+      <small>
+        {covered === 0
+          ? 'Not enough data for this route'
+          : `Risk data for ${formatDistance(covered)} of ${formatDistance(route.length)}. The rest has not enough data.`}
+      </small>
+    </>
+  )
+}
 
 function TripPlanner({ user, onLogout, onSessionEnd }) {
   const roadData = useRoads(onSessionEnd)
@@ -83,6 +109,13 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
         roadData={roadData}
       />
 
+      {isDemo && (
+        <p className="warning">
+          <strong>DEMO DATA.</strong> Risk levels here are samples. Do not use them for
+          real driving.
+        </p>
+      )}
+
       {roadData.error && (
         <p role="alert" className="error">
           {roadData.error} Accident-prone areas may be missing until then.
@@ -135,13 +168,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                             Route {index + 1}: {formatDistance(option.length)},{' '}
                             {formatDuration(option.duration)}
                           </strong>
-                          <small>
-                            {areasByRoute[index].length === 0
-                              ? 'No recorded accident-prone area on this route'
-                              : `Accident-prone: ${areasByRoute[index]
-                                  .map(area => `${area.road.roadName} (${area.road.riskLevel})`)
-                                  .join(', ')}`}
-                          </small>
+                          <RouteRisk route={option} areas={areasByRoute[index]} />
                         </span>
                       </button>
                     ))}
@@ -195,9 +222,8 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
 
       <p className="note">
         Dotted red and yellow lines are accident-prone areas: roads with recorded
-        accidents and a High or Medium score. They use sample data and placeholder
-        coordinates, so do not use them for real driving. A route without a warning
-        is not proven safe. Travel times do not include live traffic. Place names
+        accidents and a High or Medium score. Scores come from simple rules and are not
+        accident probabilities. A route without a warning is not proven safe. Travel times do not include live traffic. Place names
         and routes come from free OpenStreetMap services, so the places you search
         and your chosen start and destination are sent to them.
       </p>

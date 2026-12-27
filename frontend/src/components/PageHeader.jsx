@@ -1,23 +1,20 @@
-function PageHeader({ title, subtitle, user, onLogout, roadData }) {
+import Brand from './Brand'
+
+function PageHeader({ user, onLogout, roadData }) {
   const { loadedAt, loading, refresh } = roadData
 
   return (
     <header className="page-header">
-      <div>
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-      </div>
+      <Brand />
       <div className="refresh">
         {loadedAt && (
-          <small>Loaded at {loadedAt.toLocaleTimeString('en-IN')}</small>
+          <small>Loaded at {loadedAt.toLocaleTimeString('en-IN', { timeStyle: 'short' })}</small>
         )}
-        <button type="button" className="button" onClick={refresh} disabled={loading}>
+        <button type="button" className="button secondary" onClick={refresh} disabled={loading}>
           {loading ? 'Loading...' : 'Refresh'}
         </button>
-        <span>{user.role === 'Guest' ? 'Guest' : `${user.username} (${user.role})`}</span>
-        <button type="button" className="button secondary" onClick={onLogout}>
-          {user.role === 'Guest' ? 'Log in' : 'Log out'}
-        </button>
+        <span className="user">{user.username}</span>
+        <button type="button" className="button secondary" onClick={onLogout}>Log out</button>
       </div>
     </header>
   )

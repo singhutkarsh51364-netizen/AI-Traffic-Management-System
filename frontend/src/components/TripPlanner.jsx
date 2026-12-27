@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import PageHeader from './PageHeader'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Brand from './Brand'
+import Icon from './Icon'
 import PlaceField from './PlaceField'
+import RiskStrip from './RiskStrip'
 import TripDrive from './TripDrive'
 import TripMap from './TripMap'
 import {
@@ -12,6 +14,7 @@ import {
   isAccidentProne
 } from '../tripService'
 import { useRoads } from '../useRoads'
+import { useMediaQuery } from '../useMediaQuery'
 import { startAlerts, stopAlerts } from '../voice'
 
 // Set VITE_DEMO_DATA=false only after real, checked accident data is entered.
@@ -48,7 +51,9 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
   const [selectedRoute, setSelectedRoute] = useState(0)
   const [message, setMessage] = useState('')
   const [tripMode, setTripMode] = useState(null)
-  const [position, setPosition] = useState(null)
+  // Where the car is now. A ref, so that moving it does not redraw the page.
+  const carRef = useRef(null)
+  const wide = useMediaQuery('(min-width: 761px)')
   // null until the browser has been asked to speak
   const [voiceWorks, setVoiceWorks] = useState(null)
 
@@ -95,7 +100,17 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     setMessage(other ? 'Finding routes...' : '')
   }
 
+  function swapPlaces() {
+    setStart(end)
+    setEnd(start)
+    setPicking(null)
+    setRoutes([])
+    setSelectedRoute(0)
+    setMessage(start && end ? 'Finding routes...' : '')
+  }
+
   function startTrip(mode) {
+    setPicking(null)
     setTripMode(mode)
     startAlerts().then(setVoiceWorks)
   }
@@ -103,115 +118,22 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
   function stopTrip() {
     stopAlerts()
     setTripMode(null)
-    setPosition(null)
+    carRef.current = null
   }
 
   const route = routes[selectedRoute]
 
+  const { loadedAt, loading, refresh } = roadData
+
   return (
-    <main className="dashboard">
-      <PageHeader
-        title="Plan your trip"
-        subtitle="Choose a destination, compare routes and see accident-prone areas"
-        user={user}
-        onLogout={() => {
-          stopAlerts()
-          onLogout()
-        }}
-        roadData={roadData}
-      />
-
+    <main className="trip">
       {isDemo && (
-        <p className="warning">
-          <strong>DEMO DATA.</strong> Risk levels here are samples. Do not use them for
-          real driving.
+        <p className="demo-strip">
+          <strong>DEMO DATA.</strong> Samples only. Do not use for real driving.
         </p>
       )}
 
-      {roadData.error && (
-        <p role="alert" className="error">
-          {roadData.error} Accident-prone areas may be missing until then.
-        </p>
-      )}
-
-      <div className="map-layout trip-layout">
-        <aside className="trip-panel">
-          {tripMode && route ? (
-            <TripDrive
-              voiceWorks={voiceWorks}
-              route={route}
-              areas={areasByRoute[selectedRoute]}
-              mode={tripMode}
-              onPosition={setPosition}
-              onStop={stopTrip}
-            />
-          ) : (
-            <>
-              <PlaceField
-                title="Start"
-                place={start}
-                picking={picking === 'start'}
-                onPick={() => setPicking(picking === 'start' ? null : 'start')}
-                onChange={place => changePlace('start', place)}
-              />
-              <PlaceField
-                title="Destination"
-                place={end}
-                picking={picking === 'end'}
-                onPick={() => setPicking(picking === 'end' ? null : 'end')}
-                onChange={place => changePlace('end', place)}
-              />
-
-              {message && <p role="status">{message}</p>}
-
-              {routes.length > 0 && (
-                <section>
-                  <h2>Choose a route</h2>
-                  <div className="routes">
-                    {routes.map((option, index) => (
-                      <button
-                        key={index}
-                        type="button"
-                        className="road-item"
-                        aria-pressed={index === selectedRoute}
-                        onClick={() => setSelectedRoute(index)}
-                      >
-                        <span>
-                          <strong>
-                            Route {index + 1}: {formatDistance(option.length)},{' '}
-                            {formatDuration(option.duration)}
-                          </strong>
-                          <RouteRisk route={option} areas={areasByRoute[index]} />
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="place-actions">
-                    <button type="button" className="button" onClick={() => startTrip('demo')}>
-                      Start demo drive
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary"
-                      onClick={() => startTrip('gps')}
-                    >
-                      Start with GPS
-                    </button>
-                  </div>
-                  <details>
-                    <summary>All directions</summary>
-                    <ol>
-                      {route.steps.map((step, index) => (
-                        <li key={index}>{step.text}</li>
-                      ))}
-                    </ol>
-                  </details>
-                </section>
-              )}
-            </>
-          )}
-        </aside>
-
+      <div className="trip-stage">
         <TripMap
           areas={areas}
           start={start}
@@ -222,24 +144,144 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
             if (!tripMode) setSelectedRoute(index)
           }}
           points={points}
-          position={position}
+          carRef={tripMode && route ? carRef : null}
+          leftSpace={wide ? 412 : 0}
+          topSpace={wide ? 0 : 130}
           picking={picking !== null}
           onPoint={point =>
             changePlace(picking, {
-              label: `Point on map (${point.map(value => value.toFixed(4)).join(', ')})`,
+              label: `Point on map (${point.map(value => value.toFixed(4)).join(' / ')})`,
               point
             })
           }
         />
-      </div>
 
-      <p className="note">
-        Dotted red and yellow lines are accident-prone areas: roads with recorded
-        accidents and a High or Medium score. Scores come from simple rules and are not
-        accident probabilities. A route without a warning is not proven safe. Travel times do not include live traffic. Place names
-        and routes come from free OpenStreetMap services, so the places you search
-        and your chosen start and destination are sent to them.
-      </p>
+        <aside className="trip-panel" aria-label="Trip">
+          {roadData.error && (
+            <p role="alert" className="error">
+              {roadData.error} Accident-prone areas may be missing until then.
+            </p>
+          )}
+
+          {tripMode && route ? (
+            <TripDrive
+              voiceWorks={voiceWorks}
+              route={route}
+              areas={areasByRoute[selectedRoute]}
+              mode={tripMode}
+              carRef={carRef}
+              onStop={stopTrip}
+            />
+          ) : (
+            <>
+              <header className="trip-header">
+                <Brand />
+                <button
+                  type="button"
+                  className="button text"
+                  onClick={() => {
+                    stopAlerts()
+                    onLogout()
+                  }}
+                >
+                  {user.role === 'Guest' ? 'Log in' : `Log out ${user.username}`}
+                </button>
+              </header>
+
+              <div className="places">
+                <div>
+                  <PlaceField
+                    title="Start"
+                    place={start}
+                    picking={picking === 'start'}
+                    onPick={() => setPicking(picking === 'start' ? null : 'start')}
+                    onChange={place => changePlace('start', place)}
+                  />
+                  <PlaceField
+                    title="Destination"
+                    place={end}
+                    picking={picking === 'end'}
+                    onPick={() => setPicking(picking === 'end' ? null : 'end')}
+                    onChange={place => changePlace('end', place)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Swap start and destination"
+                  disabled={!start && !end}
+                  onClick={swapPlaces}
+                >
+                  <Icon name="swap" />
+                </button>
+              </div>
+
+              {message && <p role="status" className="hint">{message}</p>}
+
+              {routes.length > 0 && (
+                <section className="routes" aria-label="Routes">
+                  {routes.map((option, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className="route-card"
+                      aria-pressed={index === selectedRoute}
+                      onClick={() => setSelectedRoute(index)}
+                    >
+                      <span className="route-time">
+                        <strong>{formatDuration(option.duration)}</strong>
+                        <span>{formatDistance(option.length)}</span>
+                      </span>
+                      <RiskStrip route={option} areas={areasByRoute[index]} />
+                      <RouteRisk route={option} areas={areasByRoute[index]} />
+                    </button>
+                  ))}
+                  <div className="actions">
+                    <button type="button" className="button large" onClick={() => startTrip('demo')}>
+                      Start demo drive
+                    </button>
+                    <button
+                      type="button"
+                      className="button secondary large"
+                      onClick={() => startTrip('gps')}
+                    >
+                      Start with GPS
+                    </button>
+                  </div>
+                  <details>
+                    <summary>All directions</summary>
+                    <ol className="steps">
+                      {route.steps.map((step, index) => (
+                        <li key={index}><Icon name={step.icon} />{step.text}</li>
+                      ))}
+                    </ol>
+                  </details>
+                </section>
+              )}
+
+              <footer className="note">
+                <p>
+                  Shaded red and yellow roads have recorded accidents and a High or Medium
+                  score. Scores come from simple rules and are not accident probabilities. A
+                  route without a warning is not proven safe. Travel times do not include live
+                  traffic.
+                </p>
+                <p>
+                  Places you search and your chosen start and destination are sent to free
+                  OpenStreetMap services.
+                </p>
+                <p>
+                  {loadedAt &&
+                    `Road data loaded at ${loadedAt.toLocaleTimeString('en-IN', { timeStyle: 'short' })}. `}
+                  <button type="button" className="button text" onClick={refresh} disabled={loading}>
+                    {loading ? 'Loading...' : 'Refresh'}
+                  </button>
+                </p>
+              </footer>
+            </>
+          )}
+        </aside>
+      </div>
     </main>
   )
 }

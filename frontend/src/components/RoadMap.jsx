@@ -38,12 +38,13 @@ function FocusRoad({ focus, roads, lines }) {
     const road = roads.find(item => item.id === focus.id)
     if (!road) return
 
-    map.fitBounds(getRoadPositions(road), {
-      padding: [60, 60],
-      maxZoom: 16,
-      animate: false
-    })
-    lines.current.get(road.id)?.openPopup()
+    const open = () => {
+      // Another road may have been chosen while the map was moving.
+      if (handled.current === focus) lines.current.get(road.id)?.openPopup()
+    }
+    map.closePopup()
+    map.once('moveend', open)
+    map.flyToBounds(getRoadPositions(road), { padding: [60, 60], maxZoom: 16, duration: 0.7 })
   }, [focus, roads, lines, map])
 
   return null
@@ -54,6 +55,7 @@ function RoadMap({ roads, focus, onSelect }) {
   const lines = useRef(new Map())
 
   return (
+    <div className="map-frame">
     <MapContainer center={defaultCenter} zoom={14} className="traffic-map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -68,7 +70,7 @@ function RoadMap({ roads, focus, onSelect }) {
             else lines.current.delete(road.id)
           }}
           positions={getRoadPositions(road)}
-          pathOptions={{ color: getRiskColor(road.riskLevel), weight: 8 }}
+          pathOptions={{ color: getRiskColor(road.riskLevel), weight: 9, opacity: 0.85 }}
           eventHandlers={{ click: () => onSelect(road.id) }}
         >
           <RoadPopup road={road} />
@@ -78,6 +80,7 @@ function RoadMap({ roads, focus, onSelect }) {
       <FitRoads roads={roads} />
       <FocusRoad focus={focus} roads={roads} lines={lines} />
     </MapContainer>
+    </div>
   )
 }
 

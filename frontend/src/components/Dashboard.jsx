@@ -15,13 +15,7 @@ function Dashboard({ user, onLogout, onSessionEnd }) {
 
   return (
     <main className="dashboard">
-      <PageHeader
-        title="Traffic Risk Dashboard"
-        subtitle="Road conditions and rule-based risk scores"
-        user={user}
-        onLogout={onLogout}
-        roadData={roadData}
-      />
+      <PageHeader user={user} onLogout={onLogout} roadData={roadData} />
 
       <nav className="tabs" aria-label="Admin pages">
         {pages.map(name => (

@@ -12,7 +12,7 @@ function ExperimentalMl() {
 
   return (
     <>
-      <p className="ml-warning">
+      <p className="warning">
         <strong>Experiment only.</strong> These models are too weak to warn drivers.
         They do not change the map, the risk colors or the alerts, which use simple rules.
       </p>

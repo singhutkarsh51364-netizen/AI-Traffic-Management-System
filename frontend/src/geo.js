@@ -54,6 +54,20 @@ export function getPointAt(path, distances, along) {
   return [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share]
 }
 
+// Direction of travel at a place on the path, in degrees clockwise from north.
+export function getHeadingAt(path, distances, along) {
+  const total = distances[distances.length - 1]
+  const a = getPointAt(path, distances, Math.max(0, Math.min(along, total - 1) - 8))
+  const b = getPointAt(path, distances, Math.min(total, along + 8))
+  const east = (b[1] - a[1]) * Math.cos(toRadians(a[0]))
+  return ((Math.atan2(east, b[0] - a[0]) * 180) / Math.PI + 360) % 360
+}
+
+// The shortest turn from one heading to another: -180 to 180 degrees.
+export function getTurnBetween(from, to) {
+  return ((((to - from) % 360) + 540) % 360) - 180
+}
+
 // Finds how far along the path a GPS position is, and how far off the path.
 export function locateOnPath(path, distances, point) {
   let best = { along: 0, distance: Infinity }

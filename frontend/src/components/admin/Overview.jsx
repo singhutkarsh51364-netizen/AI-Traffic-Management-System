@@ -74,17 +74,19 @@ function Overview({ roads, loading, error }) {
       (level === 'All' || road.riskLevel === level) &&
       `${road.roadName} ${road.city}`.toLowerCase().includes(text)
   )
+  // Before the first load the numbers are not known yet, so do not show 0.
+  const show = value => (loading && roads.length === 0 ? '…' : value)
   const count = name => roads.filter(road => road.riskLevel === name).length
   const accidents = roads.reduce((sum, road) => sum + road.accidentCount, 0)
 
   return (
     <>
       <div className="tiles">
-        <Tile label="Active roads" value={roads.length} />
+        <Tile label="Active roads" value={show(roads.length)} />
         {Object.entries(riskColors).map(([name, color]) => (
-          <Tile key={name} label={`${name} risk`} value={count(name)} color={color} />
+          <Tile key={name} label={`${name} risk`} value={show(count(name))} color={color} />
         ))}
-        <Tile label="Recorded accidents" value={accidents} />
+        <Tile label="Recorded accidents" value={show(accidents)} />
       </div>
 
       <div className="filters">

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Brand from './Brand'
+import LoginScene from './LoginScene'
 
 function getLoginError(response) {
   if (response.status === 401) return 'Wrong username or password.'
@@ -40,39 +42,46 @@ function Login({ onLogin }) {
 
   return (
     <main className="login-page">
-      <form className="login-card" onSubmit={handleSubmit}>
-        <h1>Traffic Risk Dashboard</h1>
-        <p>Plan a trip as a guest, or log in.</p>
+      <LoginScene />
+      <div className="login-side">
+        <div className="login-card">
+          <Brand />
+          <p>See accident-prone roads before you drive through them.</p>
 
-        <button
-          type="button"
-          className="button"
-          onClick={() => onLogin({ username: 'Guest', role: 'Guest' })}
-        >
-          Continue as guest
-        </button>
+          <button
+            type="button"
+            className="button large"
+            onClick={() => onLogin({ username: 'Guest', role: 'Guest' })}
+          >
+            Plan a trip as a guest
+          </button>
 
-        <label>
-          Username
-          <input name="username" autoComplete="username" maxLength={50} required />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            maxLength={200}
-            required
-          />
-        </label>
+          <p className="or">or log in</p>
 
-        {error && <p role="alert" className="error">{error}</p>}
+          <form onSubmit={handleSubmit}>
+            <label>
+              Username
+              <input name="username" autoComplete="username" maxLength={50} required />
+            </label>
+            <label>
+              Password
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                maxLength={200}
+                required
+              />
+            </label>
 
-        <button type="submit" className="button secondary" disabled={sending}>
-          {sending ? 'Logging in...' : 'Log in'}
-        </button>
-      </form>
+            {error && <p role="alert" className="error">{error}</p>}
+
+            <button type="submit" className="button secondary large" disabled={sending}>
+              {sending ? 'Logging in...' : 'Log in'}
+            </button>
+          </form>
+        </div>
+      </div>
     </main>
   )
 }

@@ -8,7 +8,7 @@ the driver about roads with recorded accidents.
 > this app for real driving decisions.
 
 ![Admin overview](docs/images/admin-overview.jpg)
-![Trip with risk status](docs/images/trip-alert.jpg)
+![Trip route with risk areas](docs/images/trip-route.jpg)
 
 ## Features
 

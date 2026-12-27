@@ -4,7 +4,9 @@ import {
   distanceBetween,
   findNearbyStretch,
   getCumulativeDistances,
+  getHeadingAt,
   getPointAt,
+  getTurnBetween,
   locateOnPath
 } from './geo.js'
 
@@ -41,4 +43,17 @@ test('finds the stretch near a road that crosses the path', () => {
 test('ignores a road that is far away', () => {
   const road = [[28.67, 77.46], [28.68, 77.46]]
   assert.equal(findNearbyStretch(path, distances, road, 100), null)
+})
+
+test('gives the direction of travel', () => {
+  near(getHeadingAt(path, distances, 500), 0, 0.1)
+  near(getHeadingAt(path, distances, distances[2]), 0, 0.1)
+  const east = [[28.66, 77.45], [28.66, 77.46]]
+  near(getHeadingAt(east, getCumulativeDistances(east), 100), 90, 0.1)
+})
+
+test('turns the short way round', () => {
+  assert.equal(getTurnBetween(350, 10), 20)
+  assert.equal(getTurnBetween(10, 350), -20)
+  assert.equal(getTurnBetween(730, 0), -10)
 })

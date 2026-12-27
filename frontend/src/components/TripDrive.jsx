@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
-import { getPointAt, locateOnPath } from '../geo'
+import Icon from './Icon'
+import RiskStrip from './RiskStrip'
+import { locateOnPath } from '../geo'
 import { getRiskColor } from '../roadUtils'
 import {
   formatDistance,
+  formatDuration,
   getAreaAt,
   getNextWarning,
   riskMessages
@@ -11,14 +14,19 @@ import { alertDriver, startAlerts, stopAlerts } from '../voice'
 
 const WARN_AHEAD_METRES = 500
 const OFF_ROUTE_METRES = 100
-const DEMO_SECONDS = 60
+// Closer than this, a GPS position is drawn on the route line.
+const SNAP_METRES = 30
+const SPEEDS = [1, 8, 30]
+const DEMO_TICK_MS = 100
 
 // Moves along the chosen route, using the demo car or the device's GPS.
-function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
+function TripDrive({ voiceWorks, route, areas, mode, carRef, onStop }) {
   const [along, setAlong] = useState(0)
   const [voice, setVoice] = useState(true)
   const [retest, setRetest] = useState(null)
   const canSpeak = retest ?? voiceWorks
+  // How many times faster than a normal drive the demo moves.
+  const [speed, setSpeed] = useState(route.duration > 900 ? 30 : 8)
   const [playing, setPlaying] = useState(mode === 'demo')
   const [offRoute, setOffRoute] = useState(null)
   const [gpsMessage, setGpsMessage] = useState('Waiting for GPS...')
@@ -26,13 +34,16 @@ function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
 
   useEffect(() => {
     if (mode !== 'demo' || !playing || arrived) return
-    const stepSize = route.length / (DEMO_SECONDS * 5)
-    const timer = setInterval(
-      () => setAlong(value => Math.min(route.length, value + stepSize)),
-      200
-    )
+    const metresPerMs = (route.length / route.duration / 1000) * speed
+    let last = performance.now()
+    const timer = setInterval(() => {
+      const now = performance.now()
+      const moved = (now - last) * metresPerMs
+      last = now
+      setAlong(value => Math.min(route.length, value + moved))
+    }, DEMO_TICK_MS)
     return () => clearInterval(timer)
-  }, [mode, playing, arrived, route])
+  }, [mode, playing, arrived, route, speed])
 
   useEffect(() => {
     if (mode !== 'gps') return
@@ -43,7 +54,7 @@ function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
         setAlong(place.along)
         setOffRoute(place.distance > OFF_ROUTE_METRES ? place.distance : null)
         setGpsMessage('')
-        onPosition(point)
+        carRef.current = place.distance <= SNAP_METRES ? { along: place.along } : { point }
       },
       () => {
         setOffRoute(null)
@@ -54,11 +65,11 @@ function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
     return () => {
       if (watch !== undefined) navigator.geolocation.clearWatch(watch)
     }
-  }, [mode, route, onPosition])
+  }, [mode, route, carRef])
 
   useEffect(() => {
-    if (mode === 'demo') onPosition(getPointAt(route.path, route.distances, along))
-  }, [mode, route, along, onPosition])
+    if (mode === 'demo') carRef.current = { along }
+  }, [mode, along, carRef])
 
   const lastIndex = route.steps.length - 1
   const nextIndex = route.steps.findIndex(step => step.along > along)
@@ -87,11 +98,14 @@ function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
     if (voice && aheadSpeech) alertDriver(aheadSpeech)
   }, [voice, aheadSpeech])
 
-
   function jumpTo(index) {
     setPlaying(false)
     setAlong(Math.min(route.length, route.steps[index].along))
   }
+
+  const left = Math.max(0, route.length - along)
+  const secondsLeft = (left / route.length) * route.duration
+  const afterStep = arrived ? null : route.steps[next + 1]
 
   let previous = -1
   route.steps.forEach((step, index) => {
@@ -99,23 +113,54 @@ function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
   })
 
   return (
-    <section className="drive">
-      <h2>{mode === 'demo' ? 'Demo drive' : 'GPS trip'}</h2>
+    <section className="drive" aria-label={mode === 'demo' ? 'Demo drive' : 'GPS trip'}>
+      <div className="turn-banner">
+        {placeKnown ? (
+          <>
+            <Icon name={nextStep.icon} />
+            <p>
+              {!arrived && <b>{formatDistance(nextStep.along - along)}</b>}
+              <span>{nextStep.text}</span>
+            </p>
+            {afterStep && <small><Icon name={afterStep.icon} /> Then: {afterStep.text}</small>}
+          </>
+        ) : (
+          <>
+            <Icon name="locate" />
+            <p role="status">
+              <span>
+                {gpsMessage || `You are ${formatDistance(offRoute)} away from the route.`}
+              </span>
+            </p>
+          </>
+        )}
+      </div>
 
-      {mode === 'gps' && gpsMessage && <p role="status">{gpsMessage}</p>}
-      {offRoute !== null && (
-        <p className="error" role="status">
-          You are {formatDistance(offRoute)} away from the route.
+      {active && ahead && (
+        <p className={`risk-alert ${ahead.road.riskLevel.toLowerCase()}`} role="alert">
+          <Icon name="warning" />
+          <span>
+            <strong>
+              {riskMessages[ahead.road.riskLevel]} area in {formatDistance(ahead.from - along)}
+            </strong>
+            {ahead.road.roadName}. Drive carefully.
+          </span>
         </p>
       )}
 
       {placeKnown && (
         <>
-          <p className="next-step">
-            {!arrived && <small>In {formatDistance(nextStep.along - along)}</small>}
-            <strong>{nextStep.text}</strong>
+          <p className="trip-left">
+            {arrived ? (
+              <strong>Arrived</strong>
+            ) : (
+              <>
+                <strong>{formatDuration(secondsLeft)}</strong>
+                <span>{formatDistance(left)} left, without live traffic</span>
+              </>
+            )}
           </p>
-          {!arrived && <p>{formatDistance(route.length - along)} left</p>}
+          <RiskStrip route={route} areas={areas} along={Math.min(along, route.length)} />
         </>
       )}
 
@@ -128,46 +173,8 @@ function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
           </span>
         </p>
       )}
-      {active && ahead && (
-        <p className="warning" role="alert">
-          {riskMessages[ahead.road.riskLevel]} area in {formatDistance(ahead.from - along)}:{' '}
-          {ahead.road.roadName}. Drive carefully.
-        </p>
-      )}
 
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={voice}
-          onChange={event => {
-            setVoice(event.target.checked)
-            stopAlerts()
-          }}
-        />
-        Voice alerts
-      </label>
-      {voice && canSpeak === false && (
-        <p role="status">
-          This browser did not start speaking. You will hear a chime instead. For
-          spoken alerts, try Chrome or Edge, and check that this tab is not muted.
-        </p>
-      )}
-      {voice && (
-        <div className="place-actions">
-          <button
-            type="button"
-            className="button secondary"
-            onClick={async () => {
-              stopAlerts()
-              setRetest(await startAlerts())
-            }}
-          >
-            Test voice
-          </button>
-        </div>
-      )}
-
-      <div className="place-actions">
+      <div className="actions">
         {mode === 'demo' && (
           <>
             <button
@@ -196,12 +203,55 @@ function TripDrive({ voiceWorks, route, areas, mode, onPosition, onStop }) {
             </button>
           </>
         )}
-        <button type="button" className="button secondary" onClick={onStop}>
-          End trip
-        </button>
+        <button type="button" className="button danger" onClick={onStop}>End trip</button>
       </div>
+
       {mode === 'demo' && (
-        <small>The demo drive moves faster than a real car and does not use GPS.</small>
+        <fieldset className="speeds">
+          <legend>Demo drive speed (no GPS)</legend>
+          {SPEEDS.map(value => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={speed === value}
+              onClick={() => setSpeed(value)}
+            >
+              {value === 1 ? 'Normal' : `${value}x`}
+            </button>
+          ))}
+        </fieldset>
+      )}
+
+      <div className="voice">
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={voice}
+            onChange={event => {
+              setVoice(event.target.checked)
+              stopAlerts()
+            }}
+          />
+          Voice alerts
+        </label>
+        {voice && (
+          <button
+            type="button"
+            className="button text"
+            onClick={async () => {
+              stopAlerts()
+              setRetest(await startAlerts())
+            }}
+          >
+            Test voice
+          </button>
+        )}
+      </div>
+      {voice && canSpeak === false && (
+        <p role="status" className="hint">
+          This browser did not start speaking. You will hear a chime instead. For
+          spoken alerts, try Chrome or Edge, and check that this tab is not muted.
+        </p>
       )}
     </section>
   )

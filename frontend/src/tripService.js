@@ -56,6 +56,14 @@ export function describeStep({ maneuver, name }) {
   return name ? `Continue on ${name}` : 'Continue straight'
 }
 
+// Name of the picture shown for a step.
+export function getStepIcon({ type, modifier }) {
+  if (type === 'arrive') return 'pin'
+  if (type === 'depart') return 'straight'
+  if (type === 'roundabout' || type === 'rotary') return 'roundabout'
+  return modifier ?? 'straight'
+}
+
 export async function findRoutes(start, end, signal) {
   const places = [start, end].map(([lat, lng]) => `${lng},${lat}`).join(';')
   const response = await fetch(
@@ -78,7 +86,7 @@ export async function findRoutes(start, end, signal) {
     for (const step of route.legs.flatMap(leg => leg.steps)) {
       // Leaving a roundabout is already covered by "take exit".
       if (!step.maneuver.type.startsWith('exit ')) {
-        steps.push({ text: describeStep(step), along })
+        steps.push({ text: describeStep(step), icon: getStepIcon(step.maneuver), along })
       }
       along += step.distance
     }

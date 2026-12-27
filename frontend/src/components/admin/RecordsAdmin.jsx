@@ -146,7 +146,7 @@ function RecordsAdmin({ kindName, onChanged }) {
             </label>
           ))}
         </div>
-        <div className="place-actions">
+        <div className="actions">
           <button type="submit" className="button" disabled={busy}>
             {busy ? 'Working...' : 'Add record'}
           </button>
@@ -198,7 +198,11 @@ function RecordsAdmin({ kindName, onChanged }) {
                   <tr key={record.id}>
                     <td>{formatDateTime(record[kind.date])}</td>
                     <td>{record.road?.roadName ?? 'Unknown'}</td>
-                    <td>{record[kind.level]}</td>
+                    <td>
+                      <span className={`level ${record[kind.level]?.toLowerCase()}`}>
+                        {record[kind.level]}
+                      </span>
+                    </td>
                     {kind.fields.map(({ name }) => <td key={name}>{record[name] ?? ''}</td>)}
                     <td>
                       <button

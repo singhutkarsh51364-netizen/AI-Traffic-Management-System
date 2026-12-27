@@ -136,7 +136,7 @@ function RoadsAdmin({ onChanged }) {
           Active (inactive roads are hidden from the maps, but their records are kept)
         </label>
 
-        <div className="place-actions">
+        <div className="actions">
           <button
             type="button"
             className="button secondary"
@@ -153,12 +153,11 @@ function RoadsAdmin({ onChanged }) {
           end={toPlace(form.endLatitude, form.endLongitude)}
           endName="End"
           points={mapPoints}
-          position={null}
           picking={picking !== null}
           onPoint={handlePoint}
         />
 
-        <div className="place-actions">
+        <div className="actions">
           <button type="submit" className="button" disabled={saving}>
             {saving ? 'Saving...' : editingId ? 'Save changes' : 'Add road'}
           </button>
@@ -194,7 +193,7 @@ function RoadsAdmin({ onChanged }) {
                       className="button secondary"
                       onClick={() => {
                         edit(road)
-                        window.scrollTo({ top: 0 })
+                        window.scrollTo({ top: 0, behavior: 'smooth' })
                       }}
                     >
                       Edit<span className="sr-only"> {road.roadName}</span>

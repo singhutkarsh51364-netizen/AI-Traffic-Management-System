@@ -116,6 +116,7 @@ npm.cmd run lint --prefix frontend
 |---|---|---|
 | `GET /api/road-risk` | Everyone | Active roads with risk level, score and reasons |
 | `POST /api/auth/login`, `POST /api/auth/logout` | Everyone | Start or end a login |
+| `GET /api/health` | Everyone | Whether the database works, with an error code if not |
 | `POST /api/auth/register` | Everyone | Create an ordinary User account |
 | `GET /api/auth/me` | Logged in | Current login |
 | `GET /api/roads`, `GET /api/roads/{id}` | Admin | Roads |

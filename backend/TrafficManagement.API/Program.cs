@@ -2,6 +2,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using TrafficManagement.API.Data;
@@ -28,6 +29,16 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     )
 );
 
+// Shared hosting has a private folder next to the app. Keep the keys that protect
+// login cookies there, so that a restart does not log everyone out.
+var privateFolder = Path.Combine(builder.Environment.ContentRootPath, "..", "private");
+if (Directory.Exists(privateFolder))
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("TrafficManagement")
+        .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(privateFolder, "keys")));
+}
+
 // Login: the browser keeps a cookie that JavaScript cannot read
 builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services
@@ -37,6 +48,10 @@ builder.Services
         options.Cookie.Name = "TrafficManagement.Login";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
+        // Online, never send the login cookie over a connection without HTTPS
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
 
         // This is an API, so send an error code instead of a login page

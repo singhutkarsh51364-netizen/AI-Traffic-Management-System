@@ -42,7 +42,7 @@ flowchart LR
 | `database` | Repeatable demo data script |
 | `ml-service` | Experimental Python prediction service and training scripts |
 | `deploy` | Script that builds the app into one package |
-| `docs` | Demo script and resume points |
+| `docs` | Demo script, resume points and the [hosting guide](docs/HOSTING.md) |
 
 ## How the risk score works
 

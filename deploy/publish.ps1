@@ -1,10 +1,15 @@
-# Builds the website and the API into one zip file that is ready to upload.
-# It does not upload anything and does not contain passwords.
+# Makes two files that are ready to upload to a web host:
+#   traffic-app.zip       the website and the API
+#   traffic-database.sql  the tables and the demo data
+# It does not upload anything, does not read your database, and the files do not
+# contain passwords.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $PSScriptRoot 'output'
 $app = Join-Path $out 'app'
 $zip = Join-Path $out 'traffic-app.zip'
+$sql = Join-Path $out 'traffic-database.sql'
+$api = Join-Path $root 'backend\TrafficManagement.API'
 
 function Assert-Success($step) {
     if ($LASTEXITCODE -ne 0) { throw "$step failed. Read the messages above." }
@@ -21,7 +26,7 @@ try {
 }
 finally { Pop-Location }
 
-dotnet publish (Join-Path $root 'backend\TrafficManagement.API') -c Release -o $app
+dotnet publish $api -c Release -o $app
 Assert-Success 'API build'
 
 # Private settings must never leave this computer
@@ -30,7 +35,22 @@ Remove-Item (Join-Path $app 'appsettings.Development.json') -ErrorAction Silentl
 Copy-Item (Join-Path $root 'frontend\dist') (Join-Path $app 'wwwroot') -Recurse
 
 # tar.exe writes zip paths that also work on Linux servers
-& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $app .
+& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $app (Get-ChildItem $app).Name
 Assert-Success 'Zip'
 
+# The script adds only the tables and rows that are missing
+$tables = Join-Path $out 'tables.sql'
+dotnet ef migrations script --idempotent --project $api --configuration Release -o $tables
+Assert-Success 'Database script'
+$parts = @($tables) + @('seed-demo-roads.sql', 'seed-demo-high-road.sql' |
+    ForEach-Object { Join-Path $root "database\$_" })
+$text = "SET QUOTED_IDENTIFIER ON;`r`nSET ANSI_NULLS ON;`r`nGO`r`n"
+foreach ($part in $parts) {
+    # The host has already chosen the database, so leave out the USE line
+    $text += ([IO.File]::ReadAllText($part) -replace '(?m)^USE TrafficManagementDB;\r?\nGO\r?\n', '') + "`r`nGO`r`n"
+}
+[IO.File]::WriteAllText($sql, $text, (New-Object Text.UTF8Encoding $true))
+Remove-Item $tables
+
 Write-Host "Ready: $zip"
+Write-Host "Ready: $sql"

@@ -9,12 +9,16 @@ function getLoginError(response) {
   return 'Cannot log in. Check that the C# API is running.'
 }
 
+// Without HTTPS, other people on the network could read the password.
+const canLogIn = window.isSecureContext
+
 function Login({ onLogin }) {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (!canLogIn) return
     const form = new FormData(event.currentTarget)
     setSending(true)
     setError('')
@@ -74,9 +78,15 @@ function Login({ onLogin }) {
               />
             </label>
 
+            {!canLogIn && (
+              <p className="warning">
+                Log in is off because this page is not using HTTPS. You can still plan a trip
+                as a guest.
+              </p>
+            )}
             {error && <p role="alert" className="error">{error}</p>}
 
-            <button type="submit" className="button secondary large" disabled={sending}>
+            <button type="submit" className="button secondary large" disabled={sending || !canLogIn}>
               {sending ? 'Logging in...' : 'Log in'}
             </button>
           </form>

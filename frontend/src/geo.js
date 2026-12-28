@@ -92,18 +92,23 @@ export function locateOnPath(path, distances, point) {
   return best
 }
 
-// Returns the part of the path that is close to a road, as { from, to },
+// Returns the part of the path that is close to a road or a single point, as { from, to },
 // or null when the path never comes within `limit` metres of the road.
 export function findNearbyStretch(path, distances, road, limit) {
   const total = distances[distances.length - 1]
   const step = 20
   let from = null
   let to = null
+  const isNear = point =>
+    road.some((start, i) =>
+      (i === 0 || i < road.length - 1) &&
+      nearestOnSegment(point, start, road[i + 1] ?? start).distance <= limit
+    )
 
   for (let along = 0; along < total + step; along += step) {
     const position = Math.min(along, total)
     const point = getPointAt(path, distances, position)
-    if (nearestOnSegment(point, road[0], road[1]).distance <= limit) {
+    if (isNear(point)) {
       from ??= position
       to = position
     }

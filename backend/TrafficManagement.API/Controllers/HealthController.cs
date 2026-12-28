@@ -29,6 +29,7 @@ namespace TrafficManagement.API.Controllers
             {
                 await _context.Users.AnyAsync();
                 await _context.Roads.AnyAsync();
+                await _context.AccidentPlaces.AnyAsync();
                 return Ok(new { Database = "working" });
             }
             catch (Exception ex)

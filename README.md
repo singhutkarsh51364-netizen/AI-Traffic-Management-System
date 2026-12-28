@@ -3,7 +3,8 @@
 A full-stack web app that shows road risk on a map, plans a driving route, and warns
 the driver about roads with recorded accidents.
 
-> **Demo project.** The roads, traffic and accidents in the seed data are samples.
+> **Student project.** The accident-prone places come from news reports and are not a
+> complete or official list. Roads whose name starts with DEMO are made-up samples.
 > Risk scores come from simple rules and are **not** accident probabilities. Do not use
 > this app for real driving decisions.
 
@@ -18,11 +19,15 @@ the driver about roads with recorded accidents.
 - See which accident-prone areas the route passes, and how much of it has risk data
 - Follow the route with live GPS, or preview it, with voice and on-screen risk alerts
 - See which way has fewer known risks when routes split
+- See reported accident black spots in Ghaziabad with their source and date
+- With an account: report an accident, which appears only after the Admin approves it
 
 **Admin**
 - Totals by risk level, search, risk filter, road details and the reasons for each score
 - Add and edit roads, and choose their start and end on the map
 - Add, filter and delete traffic and accident records; scores update at once
+- Approve or delete accident reports from users
+- Change the password and turn on a second login step with an authenticator app
 
 ## Architecture
 
@@ -40,7 +45,7 @@ flowchart LR
 | `backend/TrafficManagement.API` | API, database models, migrations, scoring rules |
 | `backend/TrafficManagement.Tests` | Unit tests for scoring and input checks |
 | `frontend` | React app and unit tests for route and alert logic |
-| `database` | Repeatable demo data script |
+| `database` | Repeatable scripts for the real places and the demo roads |
 | `ml-service` | Experimental Python prediction service and training scripts |
 | `deploy` | Script that builds the app into one package |
 | `docs` | Demo script, resume points and the [hosting guide](docs/HOSTING.md) |
@@ -79,11 +84,12 @@ You need the .NET 11 SDK, Node.js and SQL Server. Run the commands from the proj
    }
    ```
 
-2. Create the database tables and add the demo roads:
+2. Create the database tables, then add the real places and the demo roads:
 
    ```powershell
    dotnet tool install --global dotnet-ef
    dotnet ef database update --project backend\TrafficManagement.API
+   sqlcmd -S localhost -d TrafficManagementDB -E -C -b -f 65001 -i database\real-places.sql
    sqlcmd -S localhost -E -C -b -i database\seed-demo-roads.sql
    ```
 
@@ -101,7 +107,8 @@ You need the .NET 11 SDK, Node.js and SQL Server. Run the commands from the proj
    npm.cmd run dev
    ```
 
-Changing a password in the settings file does not change an existing login.
+Changing a password in the settings file does not change an existing login. The Admin can
+change it on the **Security** page.
 
 ## Tests
 
@@ -132,7 +139,12 @@ npm.cmd run lint --prefix frontend
 ## Security
 
 - Passwords are stored as hashes. New accounts always get the User role, and only the Admin
-  can read or change raw records.
+  can read or change raw records. A test checks that every new API action needs the Admin
+  unless it is listed as open.
+- The Admin can turn on a second login step (6-digit codes, RFC 6238). Each code works once,
+  and 5 wrong codes in 15 minutes pause it. The key is stored in the database.
+- A login stops working when the password, role or second step of the account changes. An
+  Admin login lasts 2 hours at most.
 - Each address can try 10 logins per minute, create 10 accounts per hour and send 300
   requests per minute. After 20 wrong passwords in 15 minutes, login for that account pauses.
 - Online, login needs HTTPS. Page scripts cannot read the login cookie, and other websites
@@ -142,7 +154,7 @@ npm.cmd run lint --prefix frontend
   `Middleware/SecurityMiddleware.cs`.
 
 Known gaps: accounts have no email address, so a forgotten password cannot be reset, and
-there is no page to change a password or delete an account. Someone who knows a username can
+ordinary users have no page yet to change a password or delete an account. Someone who knows a username can
 pause its login by sending wrong passwords, so do not use an easy Admin name.
 
 ## Machine learning: results and why the app does not use it for risk
@@ -201,6 +213,9 @@ Datasets and large models are not in this repository.
 - No open accident dataset with map positions was found for Ghaziabad. The government's
   [list of black spots from 2016 to 2018](https://www.data.gov.in/resource/states-wise-list-top-ten-black-spots-2016-2018)
   has place names and accident counts, but no coordinates.
+- The reported black spots cover 11 of the 24 places that two news reports name. The other
+  places could not be found on the map with confidence. Positions are approximate, and the
+  reports give no accident counts, so these places have no score.
 - Demo roads are straight lines with placeholder coordinates, not real road shapes.
 - Traffic records are historical. There is no live traffic feed.
 - Raw accident counts depend on road length, traffic volume and how many accidents get

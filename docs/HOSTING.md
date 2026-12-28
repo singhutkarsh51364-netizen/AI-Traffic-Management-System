@@ -26,8 +26,8 @@ Run this in PowerShell from the project folder:
 powershell -ExecutionPolicy Bypass -File .\deploy\publish.ps1
 ```
 
-It makes `traffic-app.zip` and `traffic-database.sql` in `deploy\output`. The files contain
-demo roads only. They contain no passwords and nothing from your own database.
+It makes `traffic-app.zip` and `traffic-database.sql` in `deploy\output`. The database
+file contains the tables and the reported accident places. The files contain no passwords and nothing from your own database.
 
 ## 2. Create the account, the website and the database
 
@@ -38,10 +38,11 @@ demo roads only. They contain no passwords and nothing from your own database.
 3. [Create a FREE database](https://help.monsterasp.net/databases/mssql/create-database).
    Choose **SQL Server 2025**.
 
-## 3. Add the tables and demo data
+## 3. Add the tables and the accident places
 
 Open the database, choose **Import**, upload `traffic-database.sql` and start the import.
-The log should show three roads and no errors.
+The log should show no errors. For an update, always import this file **before** you upload
+the new app. It is safe to run again, and it deletes nothing.
 
 ## 4. Add the settings
 
@@ -73,9 +74,21 @@ for HTTPS for your address. When `https://` works, turn on **HTTPS Redirect**.
 Log in and live GPS stay off until HTTPS works. This is on purpose, because without HTTPS
 other people on the same network could read a password.
 
+## 7. Protect the Admin login
+
+Log in as the Admin, open **Security** and turn on the second login step. If you lose the
+phone, run this under **Databases**, **Manage**, **Run T-SQL**. It turns the step off:
+
+```sql
+UPDATE Users SET TwoFactorKey = NULL WHERE Role = 'Admin'
+```
+
+Protect the MonsterASP.NET account itself too, with its own long password, because anyone who
+opens the Control Panel controls the whole site.
+
 ## Before you share the link
 
-- Every road online is demo data. The app must keep saying so.
+- The accident places come from news reports and are not a complete list. The app says so.
 - The app never says that a place is safe, because a missing record does not prove safety.
 - Place search and routes use free public servers for light use only. Share the link with a
   small group, not with the whole public.

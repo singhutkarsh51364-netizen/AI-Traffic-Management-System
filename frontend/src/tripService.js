@@ -11,6 +11,9 @@ const routeUrl =
 // A road counts as "on the route" when the route passes this close to it.
 export const NEARBY_METRES = 100
 
+// Crossing over or under a long road is not the same as driving on it.
+const MIN_LONG_ROAD_METRES = 300
+
 export async function searchPlaces(text, signal) {
   const query = new URLSearchParams({
     q: text,
@@ -109,14 +112,16 @@ export async function findRoutes(start, end, signal) {
   })
 }
 
-// Accident-prone here means: at least one recorded accident AND a High or
+// Places from the news or from users, without a score.
+export const isReported = road => road.riskLevel === 'BlackSpot' || road.riskLevel === 'UserReport'
+
+// Accident-prone here means: a reported place, or at least one recorded accident AND a High or
 // Medium rule-based score. It is not a prediction.
 export function isAccidentProne(road) {
-  return (
-    road.accidentCount > 0 &&
-    (road.riskLevel === 'High' || road.riskLevel === 'Medium') &&
-    getRoadPositions(road) !== null
-  )
+  const known =
+    isReported(road) ||
+    (road.accidentCount > 0 && (road.riskLevel === 'High' || road.riskLevel === 'Medium'))
+  return known && getRoadPositions(road) !== null
 }
 
 // Every road with map coordinates that the route passes, in driving order.
@@ -126,7 +131,9 @@ export function findAreasOnRoute(route, roads) {
       const line = getRoadPositions(road)
       const stretch =
         line && findNearbyStretch(route.path, route.distances, line, NEARBY_METRES)
-      return stretch ? [{ road, ...stretch }] : []
+      const crossing =
+        stretch && line.length > 2 && stretch.to - stretch.from < MIN_LONG_ROAD_METRES
+      return stretch && !crossing ? [{ road, ...stretch }] : []
     })
     .sort((a, b) => a.from - b.from)
 }
@@ -134,7 +141,9 @@ export function findAreasOnRoute(route, roads) {
 // Never says "safe": a missing accident record is not proof of safety.
 export const riskMessages = {
   High: 'High risk',
+  BlackSpot: 'Reported black spot',
   Medium: 'Medium risk',
+  UserReport: 'Accident reported',
   Low: 'Low recorded risk',
   Unknown: 'Not enough data'
 }
@@ -152,7 +161,7 @@ export function getNextWarning(areas, along, limit) {
     ({ road, from }) =>
       from > along &&
       from - along <= limit &&
-      (road.riskLevel === 'High' || road.riskLevel === 'Medium')
+      (isReported(road) || road.riskLevel === 'High' || road.riskLevel === 'Medium')
   )
 }
 
@@ -206,6 +215,11 @@ export function getRatedStretches(areas) {
   })
 }
 
+// Black spots are counted, not measured, because the news names places and not lengths.
+function countBlackSpots(areas, from) {
+  return areas.filter(({ road, to }) => road.riskLevel === 'BlackSpot' && to > from).length
+}
+
 // Below this difference, two ways count as having the same known risk.
 const SAME_RISK_METRES = 50
 
@@ -220,15 +234,19 @@ function getKnownRisk(areas, from) {
 }
 
 // Negative when way A has less known risk than way B, positive when it has more, and
-// 0 when they are about the same. High risk counts first. Roads without data count as
+// 0 when they are about the same. High risk counts first, then reported black spots,
+// then Medium risk. Reports from users are shown but not compared. Roads without data count as
 // having no KNOWN risk, so this never means that a way is safe.
 export function compareKnownRisk(areasA, areasB, from = 0) {
   const a = getKnownRisk(areasA, from)
   const b = getKnownRisk(areasB, from)
-  for (const level of ['High', 'Medium']) {
-    if (Math.abs(a[level] - b[level]) >= SAME_RISK_METRES) return a[level] - b[level]
-  }
-  return 0
+  const compare = level =>
+    Math.abs(a[level] - b[level]) >= SAME_RISK_METRES ? a[level] - b[level] : 0
+  return (
+    compare('High') ||
+    countBlackSpots(areasA, from) - countBlackSpots(areasB, from) ||
+    compare('Medium')
+  )
 }
 
 // The route with less known risk than every other one, or -1 when there is none.

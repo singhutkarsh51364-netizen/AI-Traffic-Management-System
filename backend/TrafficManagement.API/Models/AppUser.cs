@@ -16,6 +16,13 @@ namespace TrafficManagement.API.Models
 
         [MaxLength(20)]
         public string Role { get; set; } = AppRoles.User;
+
+        // Shared with the person's authenticator app. Empty when the second step is off.
+        [MaxLength(32)]
+        public string? TwoFactorKey { get; set; }
+
+        // The time step of the last accepted code, so that no code works twice
+        public long TwoFactorLastStep { get; set; }
     }
 
     public static class AppRoles

@@ -20,6 +20,8 @@ const canLogIn = window.isSecureContext
 
 function Login({ onLogin }) {
   const [creating, setCreating] = useState(false)
+  // True after the right password, when the account also needs a code
+  const [needsCode, setNeedsCode] = useState(false)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -40,15 +42,26 @@ function Login({ onLogin }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: form.get('username'),
-          password: form.get('password')
+          password: form.get('password'),
+          code: form.get('code') || undefined
         })
       })
 
       if (response.ok) {
-        onLogin(await response.json())
+        const result = await response.json()
+        if (!result.needsCode) {
+          onLogin(result)
+          return
+        }
+        setNeedsCode(true)
+        setSending(false)
         return
       }
-      setError(await getLoginError(response))
+      setError(
+        needsCode && response.status === 401
+          ? 'Wrong code or password. Wait for the next code, then try again.'
+          : await getLoginError(response)
+      )
     } catch {
       setError('Cannot reach the site. Check your connection, then try again.')
     }
@@ -106,6 +119,22 @@ function Login({ onLogin }) {
             </label>
           )}
 
+          {needsCode && !creating && (
+            <label>
+              6-digit code from your authenticator app
+              <input
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                title="The 6 digits from your authenticator app"
+                maxLength={6}
+                autoFocus
+                required
+              />
+            </label>
+          )}
+
           {!canLogIn && (
             <p className="warning">
               Accounts are off because this page is not using HTTPS. You can still plan a trip
@@ -124,6 +153,7 @@ function Login({ onLogin }) {
           className="button text"
           onClick={() => {
             setCreating(!creating)
+            setNeedsCode(false)
             setError('')
           }}
         >

@@ -8,6 +8,7 @@ import {
   formatDuration,
   getAreaAt,
   getNextWarning,
+  isReported,
   riskMessages
 } from '../tripService'
 import { alertDriver, startAlerts, stopAlerts } from '../voice'
@@ -18,6 +19,10 @@ const OFF_ROUTE_METRES = 100
 const SNAP_METRES = 30
 const SPEEDS = [1, 8, 30]
 const DEMO_TICK_MS = 100
+
+// "High risk area", but "Reported black spot" without "area".
+const nameArea = road =>
+  `${riskMessages[road.riskLevel]}${isReported(road) ? '' : ' area'}`
 
 // What to say when the road splits. It compares known risks only.
 function getForkText({ difference }, areaCount) {
@@ -108,10 +113,10 @@ function TripDrive({
 
   // Each of these changes only once per road, so nothing is spoken twice.
   const hereSpeech =
-    active && here ? `${riskMessages[level]} on ${here.road.roadName}.` : ''
+    active && here ? `${riskMessages[level]}${isReported(here.road) ? ':' : ' on'} ${here.road.roadName}.` : ''
   const aheadSpeech =
     active && ahead
-      ? `${riskMessages[ahead.road.riskLevel]} area ahead: ${ahead.road.roadName}. Drive carefully.`
+      ? `${nameArea(ahead.road)} ahead: ${ahead.road.roadName}. Drive carefully.`
       : ''
 
   useEffect(() => {
@@ -188,7 +193,7 @@ function TripDrive({
           <Icon name="warning" />
           <span>
             <strong>
-              {riskMessages[ahead.road.riskLevel]} area in {formatDistance(ahead.from - along)}
+              {nameArea(ahead.road)} in {formatDistance(ahead.from - along)}
             </strong>
             {ahead.road.roadName}. Drive carefully.
           </span>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Brand from './Brand'
 import Icon from './Icon'
 import PlaceField from './PlaceField'
+import ReportAccident from './ReportAccident'
 import RiskStrip from './RiskStrip'
 import RoadRatings from './RoadRatings'
 import TripDrive from './TripDrive'
@@ -14,14 +15,16 @@ import {
   formatDistance,
   formatDuration,
   getCoveredLength,
-  isAccidentProne
+  isAccidentProne,
+  riskMessages
 } from '../tripService'
 import { useRoads } from '../useRoads'
 import { useMediaQuery } from '../useMediaQuery'
 import { startAlerts, stopAlerts } from '../voice'
 
-// Set VITE_DEMO_DATA=false only after real, checked accident data is entered.
-const isDemo = import.meta.env.VITE_DEMO_DATA !== 'false'
+// Every road with a score counts as demo data until VITE_DEMO_DATA=false is set. Do
+// that only after real, checked traffic and accident records are entered.
+const scoresAreDemo = import.meta.env.VITE_DEMO_DATA !== 'false'
 
 // Browsers give live GPS only to pages that use HTTPS.
 const canUseGps = window.isSecureContext
@@ -36,7 +39,7 @@ function RouteRisk({ route, areas }) {
         {prone.length === 0
           ? 'No accident-prone area in our records'
           : `Accident-prone: ${prone
-              .map(({ road }) => `${road.roadName} (${road.riskLevel})`)
+              .map(({ road }) => `${road.roadName} (${riskMessages[road.riskLevel]})`)
               .join(', ')}`}
       </small>
       <small>
@@ -58,6 +61,8 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
   const [chosenRoute, setChosenRoute] = useState(null)
   const [message, setMessage] = useState('')
   const [tripMode, setTripMode] = useState(null)
+  const [reporting, setReporting] = useState(false)
+  const [reportPlace, setReportPlace] = useState(null)
   // Where the car is now. A ref, so that moving it does not redraw the page.
   const carRef = useRef(null)
   const wide = useMediaQuery('(min-width: 761px)')
@@ -84,10 +89,15 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     return () => controller.abort()
   }, [start, end])
 
-  const areas = roadData.roads.filter(isAccidentProne)
+  const isDemo = scoresAreDemo && roadData.roads.length > 0
+  const known = useMemo(
+    () => [...roadData.roads, ...roadData.places],
+    [roadData.roads, roadData.places]
+  )
+  const areas = known.filter(isAccidentProne)
   const areasByRoute = useMemo(
-    () => routes.map(route => findAreasOnRoute(route, roadData.roads)),
-    [routes, roadData.roads]
+    () => routes.map(route => findAreasOnRoute(route, known)),
+    [routes, known]
   )
   // Suggest the route with the fewest known risks, or else the fastest one.
   const lowestRisk = findLowestRiskRoute(areasByRoute)
@@ -104,7 +114,18 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     [routes, start, end]
   )
 
+  function closeReport() {
+    setReporting(false)
+    setReportPlace(null)
+    setPicking(null)
+  }
+
   function changePlace(which, place) {
+    if (which === 'report') {
+      setReportPlace(place)
+      setPicking(null)
+      return
+    }
     const other = which === 'start' ? end : start
     if (which === 'start') setStart(place)
     else setEnd(place)
@@ -144,7 +165,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     <main className="trip">
       {isDemo && (
         <p className="demo-strip">
-          <strong>DEMO DATA.</strong> Samples only. Do not use for real driving.
+          <strong>DEMO DATA.</strong> Some roads are made-up samples. Do not use for real driving.
         </p>
       )}
 
@@ -154,6 +175,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
           routeAreas={areasByRoute[selectedRoute]}
           start={start}
           end={end}
+          reportPlace={reportPlace}
           routes={routes}
           selectedRoute={selectedRoute}
           onSelectRoute={index => {
@@ -211,6 +233,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                 <div>
                   <PlaceField
                     title="Start"
+                    placeholder="Choose a starting point"
                     place={start}
                     picking={picking === 'start'}
                     onPick={() => setPicking(picking === 'start' ? null : 'start')}
@@ -218,6 +241,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                   />
                   <PlaceField
                     title="Destination"
+                    placeholder="Where to?"
                     place={end}
                     picking={picking === 'end'}
                     onPick={() => setPicking(picking === 'end' ? null : 'end')}
@@ -292,14 +316,43 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                 </section>
               )}
 
+              {user.role !== 'Guest' && !reporting && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => setReporting(true)}
+                >
+                  Report an accident
+                </button>
+              )}
+              {reporting && (
+                <ReportAccident
+                  place={reportPlace}
+                  picking={picking === 'report'}
+                  onPick={() => setPicking(picking === 'report' ? null : 'report')}
+                  onPlace={place => changePlace('report', place)}
+                  onClose={closeReport}
+                />
+              )}
+
               <footer className="note">
                 <p>
-                  Shaded red and yellow roads have recorded accidents and a High or Medium
-                  score. On your route, red, yellow and green parts have records, and blue parts
-                  have not enough data. Scores come from simple rules and are not accident probabilities. A
-                  route without a warning is not proven safe. Travel times do not include live
-                  traffic.
+                  Purple marks are places in Ghaziabad that the traffic police marked as
+                  accident-prone, as reported in the news. The list is not complete, and the
+                  positions are approximate. Orange marks are reports from users, approved by
+                  the Admin. Click a mark to see its source.
                 </p>
+                {roadData.roads.length > 0 && (
+                  <p>
+                    Red, yellow and green roads have a score from simple rules. It is not an
+                    accident probability.
+                  </p>
+                )}
+                <p>
+                  A route without a warning is not proven safe. Travel times do not include
+                  live traffic.
+                </p>
+                {user.role === 'Guest' && <p>Log in to report an accident.</p>}
                 <p>
                   Places you search and your chosen start and destination are sent to free
                   OpenStreetMap services.

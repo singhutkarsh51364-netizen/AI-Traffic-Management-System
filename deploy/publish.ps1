@@ -1,6 +1,6 @@
 # Makes two files that are ready to upload to a web host:
 #   traffic-app.zip       the website and the API
-#   traffic-database.sql  the tables and the demo data
+#   traffic-database.sql  the tables and the reported accident places
 # It does not upload anything, does not read your database, and the files do not
 # contain passwords.
 $ErrorActionPreference = 'Stop'
@@ -38,11 +38,12 @@ Copy-Item (Join-Path $root 'frontend\dist') (Join-Path $app 'wwwroot') -Recurse
 & "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $app (Get-ChildItem $app).Name
 Assert-Success 'Zip'
 
-# The script adds only the tables and rows that are missing
+# The script adds only the tables and rows that are missing. It also takes the
+# made-up DEMO roads off the online map, without deleting them.
 $tables = Join-Path $out 'tables.sql'
 dotnet ef migrations script --idempotent --project $api --configuration Release -o $tables
 Assert-Success 'Database script'
-$parts = @($tables) + @('seed-demo-roads.sql', 'seed-demo-high-road.sql' |
+$parts = @($tables) + @('real-places.sql', 'hide-demo-roads.sql' |
     ForEach-Object { Join-Path $root "database\$_" })
 $text = "SET QUOTED_IDENTIFIER ON;`r`nSET ANSI_NULLS ON;`r`nGO`r`n"
 foreach ($part in $parts) {

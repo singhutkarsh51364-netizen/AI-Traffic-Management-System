@@ -61,6 +61,8 @@ builder.Services
             : CookieSecurePolicy.Always;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
 
+        options.Events.OnValidatePrincipal = LoginSession.ValidateAsync;
+
         // This is an API, so send an error code instead of a login page
         options.Events.OnRedirectToLogin = context =>
         {
@@ -90,6 +92,8 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("login",
         context => LimitPerAddress(context, 10, TimeSpan.FromMinutes(1)));
     options.AddPolicy("register",
+        context => LimitPerAddress(context, 10, TimeSpan.FromHours(1)));
+    options.AddPolicy("report",
         context => LimitPerAddress(context, 10, TimeSpan.FromHours(1)));
 
     static RateLimitPartition<string> LimitPerAddress(

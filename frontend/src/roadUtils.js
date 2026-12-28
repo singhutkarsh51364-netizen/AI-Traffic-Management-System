@@ -1,4 +1,7 @@
 // Shared helpers for showing road risk. Colours match the map legend.
+// Places from the news or from users. They have no score, only a source.
+const placeColors = { BlackSpot: '#7e22ce', UserReport: '#c2410c' }
+
 export const riskColors = {
   High: '#dc2626',
   Medium: '#eab308',
@@ -7,7 +10,7 @@ export const riskColors = {
 }
 
 export function getRiskColor(level) {
-  return riskColors[level] ?? riskColors.Unknown
+  return riskColors[level] ?? placeColors[level] ?? riskColors.Unknown
 }
 
 function isValidPoint(latitude, longitude) {
@@ -19,8 +22,29 @@ function isValidPoint(latitude, longitude) {
   )
 }
 
-// Returns [[lat, lng], [lat, lng]], or null when the road cannot be drawn.
+// Reads "lat,lng;lat,lng". Bad points are left out.
+export function parsePath(text) {
+  return (text ?? '')
+    .split(';')
+    .map(point => point.split(',').map(Number))
+    .filter(point => point.length === 2 && isValidPoint(...point))
+}
+
+// Gives a reported place the same shape as a road, so that the map, the route check
+// and the warnings can use both.
+export function toArea(place) {
+  return {
+    ...place,
+    id: `place-${place.id}`,
+    roadName: place.name,
+    riskLevel: place.kind,
+    positions: parsePath(place.path)
+  }
+}
+
+// Returns a list of [lat, lng] points, or null when the road cannot be drawn.
 export function getRoadPositions(road) {
+  if (road.positions) return road.positions.length > 0 ? road.positions : null
   const { startLatitude, startLongitude, endLatitude, endLongitude } = road
 
   if (

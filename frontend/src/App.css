@@ -275,6 +275,14 @@ p {
   background: #fbc02d;
 }
 
+.map-warning.blackspot {
+  background: #7e22ce;
+}
+
+.map-warning.userreport {
+  background: #c2410c;
+}
+
 .car {
   width: 48px;
   height: 48px;
@@ -799,6 +807,14 @@ p {
   background: #ffd54a;
 }
 
+.risk-alert.blackspot {
+  background: #6b21a8;
+}
+
+.risk-alert.userreport {
+  background: #9a3412;
+}
+
 .risk-alert .icon {
   width: 32px;
   height: 32px;
@@ -1176,6 +1192,46 @@ tbody tr:hover {
 .level.low {
   color: #0d5132;
   background: #d8f1e1;
+}
+
+.level.blackspot {
+  color: #581c87;
+  background: #f0e2fb;
+}
+
+.level.userreport {
+  color: #7c2d12;
+  background: #fde5d6;
+}
+
+.report,
+.report > form {
+  display: grid;
+  gap: 12px;
+}
+
+.report h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.report .fields {
+  grid-template-columns: 1fr;
+}
+
+.report textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+
+.setup-key {
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 /* Phones */

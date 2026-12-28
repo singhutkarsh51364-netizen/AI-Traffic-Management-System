@@ -41,7 +41,7 @@ function App() {
   if (!user) return <Login onLogin={setUser} />
 
   const Screen = user.role === 'Admin' ? Dashboard : TripPlanner
-  return <Screen user={user} onLogout={logout} onSessionEnd={endSession} />
+  return <Screen user={user} onLogout={logout} onSessionEnd={endSession} onUserChange={setUser} />
 }
 
 export default App

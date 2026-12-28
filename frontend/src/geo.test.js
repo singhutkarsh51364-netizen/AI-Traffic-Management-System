@@ -40,6 +40,16 @@ test('finds the stretch near a road that crosses the path', () => {
   near(stretch.to, 1212, 20)
 })
 
+test('finds a single point and a road with many points', () => {
+  const point = findNearbyStretch(path, distances, [[28.67, 77.4505]], 100)
+  near(point.from, 1112, 100)
+  near(point.to, 1112, 100)
+  const long = [[28.665, 77.4505], [28.668, 77.4505], [28.672, 77.4505]]
+  const stretch = findNearbyStretch(path, distances, long, 100)
+  near(stretch.from, 556, 110)
+  near(stretch.to, 1334, 110)
+})
+
 test('ignores a road that is far away', () => {
   const road = [[28.67, 77.46], [28.68, 77.46]]
   assert.equal(findNearbyStretch(path, distances, road, 100), null)

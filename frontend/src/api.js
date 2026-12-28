@@ -20,6 +20,7 @@ export async function callApi(path, { method = 'GET', body, signal } = {}) {
 async function getErrorMessage(response) {
   if (response.status === 401) return 'Your login has ended. Log out, then log in again.'
   if (response.status === 403) return 'Only the Admin can do this.'
+  if (response.status === 429) return 'Too many requests. Wait a while, then try again.'
   if (response.status === 405) {
     return 'The C# API is an older version. Stop it and start it again.'
   }

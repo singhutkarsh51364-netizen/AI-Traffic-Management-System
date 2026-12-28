@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import { toArea } from './roadUtils'
 
 // Loads the roads and their risk scores. Old data stays visible if a refresh fails.
 export function useRoads(onSessionEnd) {
   const [roads, setRoads] = useState([])
+  // Accident places from the news and from users
+  const [places, setPlaces] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadedAt, setLoadedAt] = useState(null)
@@ -13,20 +16,24 @@ export function useRoads(onSessionEnd) {
 
     async function loadRoads() {
       try {
-        const response = await fetch('/api/road-risk', {
-          signal: controller.signal
-        })
+        const [response, placesResponse] = await Promise.all(
+          ['/api/road-risk', '/api/accident-places'].map(url =>
+            fetch(url, { signal: controller.signal })
+          )
+        )
 
         if (response.status === 401) {
           onSessionEnd()
           return
         }
 
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`)
+        if (!response.ok || !placesResponse.ok) {
+          throw new Error(`API error: ${response.status}, ${placesResponse.status}`)
         }
 
+        const newPlaces = await placesResponse.json()
         setRoads(await response.json())
+        setPlaces(newPlaces.map(toArea))
         setLoadedAt(new Date())
         setError('')
       } catch (err) {
@@ -47,5 +54,5 @@ export function useRoads(onSessionEnd) {
     setRefreshCount(count => count + 1)
   }
 
-  return { roads, error, loading, loadedAt, refresh }
+  return { roads, places, error, loading, loadedAt, refresh }
 }

@@ -16,7 +16,7 @@ import MapCar from './MapCar'
 import RoadPopup from './RoadPopup'
 import { getPathBetween } from '../geo'
 import { getRiskColor, getRoadPositions } from '../roadUtils'
-import { getRatedStretches } from '../tripService'
+import { getRatedStretches, riskMessages } from '../tripService'
 
 const defaultCenter = [28.672, 77.4615]
 
@@ -38,7 +38,7 @@ const startIcon = L.divIcon({
 })
 const endIcon = pin('#d93025')
 const warningIcons = Object.fromEntries(
-  ['High', 'Medium'].map(level => [
+  ['High', 'Medium', 'BlackSpot', 'UserReport'].map(level => [
     level,
     L.divIcon({
       className: '',
@@ -108,7 +108,12 @@ function Place({ place, name, icon }) {
   )
 }
 
-const getMiddle = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+// A road from the records has two ends. A reported place has one or many points.
+const getMiddle = points => {
+  if (points.length !== 2) return points[Math.floor(points.length / 2)]
+  const [a, b] = points
+  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+}
 
 // `points` decides what the map zooms to. It must keep the same identity
 // between renders unless the map should move. `leftSpace` is the width of the
@@ -119,6 +124,7 @@ function TripMap({
   routeAreas = [],
   start,
   end,
+  reportPlace,
   endName = 'Destination',
   routes,
   selectedRoute,
@@ -205,8 +211,8 @@ function TripMap({
             position={getMiddle(getRoadPositions(road))}
             icon={warningIcons[road.riskLevel]}
             interactive={!picking}
-            title={`${road.riskLevel} risk: ${road.roadName}`}
-            alt={`${road.riskLevel} risk: ${road.roadName}`}
+            title={`${riskMessages[road.riskLevel]}: ${road.roadName}`}
+            alt={`${riskMessages[road.riskLevel]}: ${road.roadName}`}
           >
             <RoadPopup road={road} />
           </Marker>
@@ -214,6 +220,7 @@ function TripMap({
 
         <Place place={start} name="Start" icon={startIcon} />
         <Place place={end} name={endName} icon={endIcon} />
+        <Place place={reportPlace} name="Accident" icon={endIcon} />
         {driving && (
           <MapCar
             route={routes[selectedRoute]}

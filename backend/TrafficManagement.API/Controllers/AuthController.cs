@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +20,32 @@ namespace TrafficManagement.API.Controllers
 
         [Required, MaxLength(200)]
         public string Password { get; set; } = string.Empty;
+
+        // From the authenticator app, when the second step is on
+        [MaxLength(6)]
+        public string? Code { get; set; }
+    }
+
+    public class PasswordChange
+    {
+        [Required, MaxLength(200)]
+        public string Password { get; set; } = string.Empty;
+
+        [Required, MaxLength(200)]
+        public string NewPassword { get; set; } = string.Empty;
+    }
+
+    public class SecondStepChange
+    {
+        [Required, MaxLength(200)]
+        public string Password { get; set; } = string.Empty;
+
+        [Required, MaxLength(6)]
+        public string Code { get; set; } = string.Empty;
+
+        // Only when turning the second step on
+        [MaxLength(32)]
+        public string? Key { get; set; }
     }
 
     [Route("api/auth")]
@@ -100,21 +125,126 @@ namespace TrafficManagement.API.Controllers
                 return Unauthorized("Wrong username or password.");
             }
 
+            if (user.TwoFactorKey != null)
+            {
+                // The password is right, but nobody is logged in yet
+                if (string.IsNullOrEmpty(request.Code))
+                    return Ok(new { NeedsCode = true });
+
+                if (_guard.IsCodePaused(username))
+                    return StatusCode(StatusCodes.Status429TooManyRequests);
+
+                if (!await UseCode(user, request.Code))
+                    return Unauthorized("Wrong code.");
+            }
+
             return await StartLogin(user);
+        }
+
+        // Accepts each code only once
+        private async Task<bool> UseCode(AppUser user, string code)
+        {
+            var step = SecondStep.Check(user.TwoFactorKey!, code, DateTimeOffset.UtcNow);
+            var accepted = step != null && await _context.Users
+                .Where(u => u.Id == user.Id && u.TwoFactorLastStep < step)
+                .ExecuteUpdateAsync(set => set.SetProperty(u => u.TwoFactorLastStep, step.Value)) == 1;
+
+            if (!accepted) _guard.AddCodeFailure(user.Username);
+            return accepted;
         }
 
         private async Task<IActionResult> StartLogin(AppUser user)
         {
-            var identity = new ClaimsIdentity(
-                [
-                    new Claim(ClaimTypes.Name, user.Username),
-                    new Claim(ClaimTypes.Role, user.Role)
-                ],
-                CookieAuthenticationDefaults.AuthenticationScheme);
+            await LoginSession.StartAsync(HttpContext, user);
 
-            await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
+            return Ok(new { user.Username, user.Role, SecondStep = user.TwoFactorKey != null });
+        }
 
-            return Ok(new { user.Username, user.Role });
+        // The logged-in account, but only when its password is typed again. A person who
+        // finds an open browser must not be able to take over the account.
+        private async Task<(AppUser? User, IActionResult? Problem)> ConfirmPassword(string password)
+        {
+            var username = User.Identity!.Name!;
+            if (_guard.IsPaused(username))
+                return (null, StatusCode(StatusCodes.Status429TooManyRequests));
+
+            var user = await _context.Users.FirstAsync(u => u.Username == username);
+            if (_hasher.VerifyHashedPassword(user, user.PasswordHash, password) ==
+                PasswordVerificationResult.Failed)
+            {
+                _guard.AddFailure(username);
+                return (null, BadRequest("The current password is wrong."));
+            }
+
+            return (user, null);
+        }
+
+        // POST: api/auth/password
+        // Every other login of this account stops working.
+        [HttpPost("password")]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> ChangePassword(PasswordChange change)
+        {
+            var (user, problem) = await ConfirmPassword(change.Password);
+            if (user == null) return problem!;
+
+            if (change.NewPassword == change.Password)
+                return BadRequest("The new password must be different from the current one.");
+
+            if (RegisterRequest.FindPasswordProblem(change.NewPassword, user.Username) is { } weak)
+                return BadRequest(weak);
+
+            user.PasswordHash = _hasher.HashPassword(user, change.NewPassword);
+            await _context.SaveChangesAsync();
+            return await StartLogin(user);
+        }
+
+        // POST: api/auth/second-step/key
+        // A new key for the authenticator app. Nothing changes until a code proves
+        // that the app has the key.
+        [HttpPost("second-step/key")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public IActionResult CreateSecondStepKey() => Ok(new { Key = SecondStep.CreateKey() });
+
+        // POST: api/auth/second-step
+        [HttpPost("second-step")]
+        [Authorize(Roles = AppRoles.Admin)]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> TurnOnSecondStep(SecondStepChange change)
+        {
+            var (user, problem) = await ConfirmPassword(change.Password);
+            if (user == null) return problem!;
+
+            if (user.TwoFactorKey != null) return BadRequest("The second step is already on.");
+            if (!SecondStep.IsKey(change.Key)) return BadRequest("Start again to get a new key.");
+
+            var step = SecondStep.Check(change.Key!, change.Code, DateTimeOffset.UtcNow);
+            if (step == null)
+                return BadRequest("Wrong code. Check that the time on your phone is set automatically.");
+
+            user.TwoFactorKey = change.Key;
+            user.TwoFactorLastStep = step.Value;
+            await _context.SaveChangesAsync();
+            return await StartLogin(user);
+        }
+
+        // DELETE: api/auth/second-step
+        [HttpDelete("second-step")]
+        [Authorize(Roles = AppRoles.Admin)]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> TurnOffSecondStep(SecondStepChange change)
+        {
+            var (user, problem) = await ConfirmPassword(change.Password);
+            if (user == null) return problem!;
+
+            if (user.TwoFactorKey == null) return BadRequest("The second step is already off.");
+            if (_guard.IsCodePaused(user.Username))
+                return StatusCode(StatusCodes.Status429TooManyRequests);
+            if (!await UseCode(user, change.Code)) return BadRequest("Wrong code.");
+
+            user.TwoFactorKey = null;
+            await _context.SaveChangesAsync();
+            return await StartLogin(user);
         }
 
         // POST: api/auth/logout
@@ -128,12 +258,15 @@ namespace TrafficManagement.API.Controllers
 
         // GET: api/auth/me
         [HttpGet("me")]
-        public IActionResult Me()
+        public async Task<IActionResult> Me()
         {
+            var username = User.Identity?.Name;
             return Ok(new
             {
-                Username = User.Identity?.Name,
-                Role = User.FindFirstValue(ClaimTypes.Role)
+                Username = username,
+                Role = User.FindFirstValue(ClaimTypes.Role),
+                SecondStep = await _context.Users
+                    .AnyAsync(u => u.Username == username && u.TwoFactorKey != null)
             });
         }
     }

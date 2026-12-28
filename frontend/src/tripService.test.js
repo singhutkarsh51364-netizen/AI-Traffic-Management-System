@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { parsePath, toArea } from './roadUtils.js'
 import {
   compareKnownRisk,
+  findAreasOnRoute,
   findForks,
   findLowestRiskRoute,
   getAreaAt,
@@ -73,6 +75,33 @@ test('compares ways by High risk first, then Medium, and ignores small differenc
   assert.equal(findLowestRiskRoute([high, medium]), 1)
   assert.equal(findLowestRiskRoute([[], []]), -1)
   assert.equal(findLowestRiskRoute([high]), -1)
+})
+
+test('reported places are used without a score', () => {
+  const spot = toArea({ id: 1, name: 'Hapur Chungi', kind: 'BlackSpot', path: '28.67,77.4503' })
+  assert.equal(isAccidentProne(spot), true)
+  assert.equal(spot.riskScore, undefined)
+  assert.deepEqual(parsePath('28.6,77.4;bad;28.7,77.5'), [[28.6, 77.4], [28.7, 77.5]])
+  assert.equal(isAccidentProne(toArea({ id: 2, name: 'X', kind: 'BlackSpot', path: '' })), false)
+
+  const route = { path: [[28.66, 77.45], [28.68, 77.45]], distances: [0, 2224] }
+  const [found] = findAreasOnRoute(route, [spot])
+  assert.ok(found.from > 950 && found.to < 1270)
+  assert.equal(getNextWarning([found], found.from - 300, 500), found)
+
+  // Crossing a long road is not driving on it
+  const crossed = toArea({
+    id: 3, name: 'Elevated', kind: 'BlackSpot', path: '28.67,77.44;28.67,77.45;28.67,77.46'
+  })
+  assert.deepEqual(findAreasOnRoute(route, [crossed]), [])
+})
+
+test('black spots are compared by number, and user reports are not compared', () => {
+  const long = [area('BlackSpot', 0, 9000)]
+  const two = [area('BlackSpot', 0, 200), area('BlackSpot', 400, 600)]
+  assert.ok(compareKnownRisk(long, two) < 0)
+  assert.equal(compareKnownRisk(long, two, 9000), 0)
+  assert.equal(compareKnownRisk([area('UserReport', 0, 200)], []), 0)
 })
 
 test('finds where the road splits and which way has less known risk', () => {

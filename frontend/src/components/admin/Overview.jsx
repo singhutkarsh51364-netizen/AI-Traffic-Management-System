@@ -133,8 +133,8 @@ function Overview({ roads, loading, error }) {
       <RoadDetails road={shown.find(road => road.id === selectedId)} />
 
       <p className="note">
-        Demo data: roads use sample data and placeholder coordinates, so the
-        straight lines do not follow real roads. Scores come from simple rules and
+        Roads whose name starts with DEMO are made-up samples, and their straight lines do
+        not follow real roads. Reported black spots are on the Reports page. Scores come from simple rules and
         are not accident probabilities. Accident counts also depend on road length,
         how many vehicles use the road, and how many accidents get reported.
       </p>

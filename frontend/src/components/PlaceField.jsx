@@ -3,7 +3,7 @@ import Icon from './Icon'
 import { searchPlaces } from '../tripService'
 
 // Lets the user choose one place: by name, by GPS, or by clicking the map.
-function PlaceField({ title, place, picking, onPick, onChange }) {
+function PlaceField({ title, placeholder, place, picking, onPick, onChange }) {
   const [text, setText] = useState(null) // null shows the chosen place
   const [open, setOpen] = useState(false)
   const [results, setResults] = useState([])
@@ -71,7 +71,7 @@ function PlaceField({ title, place, picking, onPick, onChange }) {
         <input
           aria-label={title}
           title={place?.label}
-          placeholder={title === 'Start' ? 'Choose a starting point' : 'Where to?'}
+          placeholder={placeholder}
           value={text ?? [name, area[0]].filter(Boolean).join(', ')}
           minLength={3}
           maxLength={100}

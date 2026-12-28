@@ -38,20 +38,21 @@ namespace TrafficManagement.API.Models
                     "This username is not allowed. Choose another one.", [nameof(Username)]);
             }
 
-            if (Password.Length < MinimumPasswordLength)
-            {
-                yield return new ValidationResult(
-                    $"The password must have at least {MinimumPasswordLength} characters.",
-                    [nameof(Password)]);
-            }
-            else if (Password.Distinct().Count() < 5 ||
-                     Password.Contains(Username, StringComparison.OrdinalIgnoreCase) ||
-                     CommonPasswords.Contains(Password, StringComparer.OrdinalIgnoreCase))
-            {
-                yield return new ValidationResult(
-                    "This password is too easy to guess. Choose another one.",
-                    [nameof(Password)]);
-            }
+            if (FindPasswordProblem(Password, Username) is { } problem)
+                yield return new ValidationResult(problem, [nameof(Password)]);
+        }
+
+        // Null when the password is good enough
+        public static string? FindPasswordProblem(string password, string username)
+        {
+            if (password.Length < MinimumPasswordLength)
+                return $"The password must have at least {MinimumPasswordLength} characters.";
+
+            return password.Distinct().Count() < 5 ||
+                   password.Contains(username, StringComparison.OrdinalIgnoreCase) ||
+                   CommonPasswords.Contains(password, StringComparer.OrdinalIgnoreCase)
+                ? "This password is too easy to guess. Choose another one."
+                : null;
         }
     }
 }

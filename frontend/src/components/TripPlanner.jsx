@@ -3,6 +3,7 @@ import Brand from './Brand'
 import Icon from './Icon'
 import PlaceField from './PlaceField'
 import RiskStrip from './RiskStrip'
+import RoadRatings from './RoadRatings'
 import TripDrive from './TripDrive'
 import TripMap from './TripMap'
 import {
@@ -136,6 +137,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
       <div className="trip-stage">
         <TripMap
           areas={areas}
+          routeAreas={areasByRoute[selectedRoute]}
           start={start}
           end={end}
           routes={routes}
@@ -248,6 +250,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                       Start with GPS
                     </button>
                   </div>
+                  <RoadRatings route={route} areas={areasByRoute[selectedRoute]} isDemo={isDemo} />
                   <details>
                     <summary>All directions</summary>
                     <ol className="steps">
@@ -262,7 +265,8 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
               <footer className="note">
                 <p>
                   Shaded red and yellow roads have recorded accidents and a High or Medium
-                  score. Scores come from simple rules and are not accident probabilities. A
+                  score. On your route, red, yellow and green parts have records, and blue parts
+                  have not enough data. Scores come from simple rules and are not accident probabilities. A
                   route without a warning is not proven safe. Travel times do not include live
                   traffic.
                 </p>

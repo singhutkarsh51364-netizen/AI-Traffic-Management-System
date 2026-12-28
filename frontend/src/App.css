@@ -645,6 +645,38 @@ p {
   cursor: pointer;
 }
 
+.login-card label small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.ratings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ratings li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.ratings small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ratings .level {
+  flex: none;
+  font-size: 13px;
+}
+
 .steps {
   margin: 0;
   padding: 0;

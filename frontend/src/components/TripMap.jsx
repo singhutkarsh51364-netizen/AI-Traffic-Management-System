@@ -14,7 +14,9 @@ import 'leaflet/dist/leaflet.css'
 import Icon from './Icon'
 import MapCar from './MapCar'
 import RoadPopup from './RoadPopup'
+import { getPathBetween } from '../geo'
 import { getRiskColor, getRoadPositions } from '../roadUtils'
+import { getRatedStretches } from '../tripService'
 
 const defaultCenter = [28.672, 77.4615]
 
@@ -111,9 +113,10 @@ const getMiddle = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 // `points` decides what the map zooms to. It must keep the same identity
 // between renders unless the map should move. `leftSpace` is the width of the
 // panel that covers the left side of the map, and `topSpace` is the height of
-// the turn banner over it on a phone.
+// the turn banner over it on a phone. `routeAreas` are the rated roads on the chosen route.
 function TripMap({
   areas,
+  routeAreas = [],
   start,
   end,
   endName = 'Destination',
@@ -181,6 +184,21 @@ function TripMap({
             />
           ]
         })}
+
+        {routes[selectedRoute] &&
+          getRatedStretches(routeAreas).map(({ level, from, to }) => (
+            <Polyline
+              key={`${selectedRoute}-${from}-${level}`}
+              positions={getPathBetween(
+                routes[selectedRoute].path,
+                routes[selectedRoute].distances,
+                from,
+                to
+              )}
+              interactive={false}
+              pathOptions={{ color: getRiskColor(level), weight: 7 }}
+            />
+          ))}
 
         {areas.map(road => (
           <Marker

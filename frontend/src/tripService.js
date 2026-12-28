@@ -81,12 +81,19 @@ export async function findRoutes(start, end, signal) {
     const path = route.geometry.coordinates.map(([lng, lat]) => [lat, lng])
     const distances = getCumulativeDistances(path)
     const steps = []
+    const parts = []
     let along = 0
 
     for (const step of route.legs.flatMap(leg => leg.steps)) {
       // Leaving a roundabout is already covered by "take exit".
       if (!step.maneuver.type.startsWith('exit ')) {
         steps.push({ text: describeStep(step), icon: getStepIcon(step.maneuver), along })
+      }
+      const name = step.name || step.ref || 'Road without a name'
+      const last = parts[parts.length - 1]
+      if (step.distance > 0) {
+        if (last?.name === name) last.to = along + step.distance
+        else parts.push({ name, from: along, to: along + step.distance })
       }
       along += step.distance
     }
@@ -96,7 +103,8 @@ export async function findRoutes(start, end, signal) {
       distances,
       length: distances[distances.length - 1],
       duration: route.duration,
-      steps
+      steps,
+      parts
     }
   })
 }
@@ -158,6 +166,44 @@ export function getCoveredLength(areas) {
     end = Math.max(end, to)
   }
   return covered
+}
+
+// Gives every road of the route a rating: the highest risk recorded on it, and for
+// how many metres. Without records it is Unknown, never a good rating. A Low rating
+// also needs records for at least half of the road, so that one short stretch does
+// not make a whole road look good.
+export function ratePart(part, areas) {
+  const inside = areas
+    .filter(area => area.road.riskLevel !== 'Unknown')
+    .map(area => ({
+      ...area,
+      from: Math.max(area.from, part.from),
+      to: Math.min(area.to, part.to)
+    }))
+    .filter(area => area.to > area.from)
+  const level = levels.find(name => inside.some(area => area.road.riskLevel === name))
+  const worst = inside.filter(area => area.road.riskLevel === level)
+  const metres = getCoveredLength(worst)
+  if (!level || (level === 'Low' && metres < (part.to - part.from) / 2)) {
+    return { level: 'Unknown', metres: 0, records: [] }
+  }
+
+  return {
+    level,
+    metres,
+    records: [...new Set(worst.map(area => area.road.roadName))]
+  }
+}
+
+// The rated stretches of a route, split so that the higher risk wins where they overlap.
+export function getRatedStretches(areas) {
+  const rated = areas.filter(area => area.road.riskLevel !== 'Unknown')
+  const edges = [...new Set(rated.flatMap(area => [area.from, area.to]))].sort((a, b) => a - b)
+  return edges.slice(1).flatMap((to, index) => {
+    const from = edges[index]
+    const level = getAreaAt(rated, (from + to) / 2)?.road.riskLevel
+    return level ? [{ level, from, to }] : []
+  })
 }
 
 export function formatDistance(metres) {

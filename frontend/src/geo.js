@@ -54,6 +54,15 @@ export function getPointAt(path, distances, along) {
   return [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share]
 }
 
+// The part of the path between two distances.
+export function getPathBetween(path, distances, from, to) {
+  return [
+    getPointAt(path, distances, from),
+    ...path.filter((_, index) => distances[index] > from && distances[index] < to),
+    getPointAt(path, distances, to)
+  ]
+}
+
 // Direction of travel at a place on the path, in degrees clockwise from north.
 export function getHeadingAt(path, distances, along) {
   const total = distances[distances.length - 1]

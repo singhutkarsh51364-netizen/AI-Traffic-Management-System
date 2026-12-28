@@ -116,17 +116,32 @@ npm.cmd run lint --prefix frontend
 |---|---|---|
 | `GET /api/road-risk` | Everyone | Active roads with risk level, score and reasons |
 | `POST /api/auth/login`, `POST /api/auth/logout` | Everyone | Start or end a login |
+| `POST /api/auth/register` | Everyone | Create an ordinary User account |
 | `GET /api/auth/me` | Logged in | Current login |
-| `GET /api/roads`, `GET /api/roads/{id}` | Logged in | Roads |
+| `GET /api/roads`, `GET /api/roads/{id}` | Admin | Roads |
 | `POST /api/roads`, `PUT /api/roads/{id}` | Admin | Add or edit a road |
-| `GET /api/TrafficData` | Logged in | Traffic history |
+| `GET /api/TrafficData` | Admin | Traffic history |
 | `POST /api/TrafficData`, `DELETE /api/TrafficData/{id}` | Admin | Add or delete a traffic record |
-| `GET /api/Accidents`, `GET /api/Accidents/{id}` | Logged in | Accident history |
+| `GET /api/Accidents`, `GET /api/Accidents/{id}` | Admin | Accident history |
 | `POST /api/Accidents`, `DELETE /api/Accidents/{id}` | Admin | Add or delete an accident |
-| `GET /api/Predictions`, `GET /api/Predictions/{id}` | Logged in | Saved experimental predictions |
+| `GET /api/Predictions`, `GET /api/Predictions/{id}` | Admin | Saved experimental predictions |
 | `POST /api/Predictions`, `POST /api/Predictions/predict-accident` | Admin | Experimental ML predictions |
 
-Passwords are stored as hashes, and login tries are limited to 10 per minute per address.
+## Security
+
+- Passwords are stored as hashes. New accounts always get the User role, and only the Admin
+  can read or change raw records.
+- Each address can try 10 logins per minute, create 10 accounts per hour and send 300
+  requests per minute. After 20 wrong passwords in 15 minutes, login for that account pauses.
+- Online, login needs HTTPS. Page scripts cannot read the login cookie, and other websites
+  cannot use it to change data.
+- The browser may load code only from this site and contact only the map, search and route
+  services. If you change `VITE_SEARCH_URL` or `VITE_ROUTE_URL`, also change
+  `Middleware/SecurityMiddleware.cs`.
+
+Known gaps: accounts have no email address, so a forgotten password cannot be reset, and
+there is no page to change a password or delete an account. Someone who knows a username can
+pause its login by sending wrong passwords, so do not use an easy Admin name.
 
 ## Machine learning: results and why the app does not use it for risk
 
@@ -181,6 +196,9 @@ Datasets and large models are not in this repository.
 
 ## Limitations
 
+- No open accident dataset with map positions was found for Ghaziabad. The government's
+  [list of black spots from 2016 to 2018](https://www.data.gov.in/resource/states-wise-list-top-ten-black-spots-2016-2018)
+  has place names and accident counts, but no coordinates.
 - Demo roads are straight lines with placeholder coordinates, not real road shapes.
 - Traffic records are historical. There is no live traffic feed.
 - Raw accident counts depend on road length, traffic volume and how many accidents get

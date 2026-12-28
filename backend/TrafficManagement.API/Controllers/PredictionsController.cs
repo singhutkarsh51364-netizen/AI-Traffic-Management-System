@@ -10,6 +10,8 @@ namespace TrafficManagement.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    // Anyone can create a User account, so raw records are for the Admin only
+    [Authorize(Roles = AppRoles.Admin)]
     public class PredictionsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -52,7 +54,6 @@ namespace TrafficManagement.API.Controllers
 
         // POST: api/Predictions
         [HttpPost]
-        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> AddPrediction(Prediction prediction)
         {
             var roadExists = await _context.Roads
@@ -76,7 +77,6 @@ namespace TrafficManagement.API.Controllers
 
         // POST: api/Predictions/predict-accident
         [HttpPost("predict-accident")]
-        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> PredictAccident(
             [FromBody] AccidentPredictionRequest request)
         {

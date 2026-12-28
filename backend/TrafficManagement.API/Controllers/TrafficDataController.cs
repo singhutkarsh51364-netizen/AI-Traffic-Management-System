@@ -9,6 +9,8 @@ namespace TrafficManagement.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    // Anyone can create a User account, so raw records are for the Admin only
+    [Authorize(Roles = AppRoles.Admin)]
     public class TrafficDataController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -31,7 +33,6 @@ namespace TrafficManagement.API.Controllers
 
         // POST: api/TrafficData
         [HttpPost]
-        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> AddTrafficData(TrafficInput input)
         {
             var roadExists = await _context.Roads
@@ -60,7 +61,6 @@ namespace TrafficManagement.API.Controllers
 
         // DELETE: api/TrafficData/1
         [HttpDelete("{id}")]
-        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> Delete(int id)
         {
             var record = await _context.TrafficDataRecords.FindAsync(id);

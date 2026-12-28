@@ -51,13 +51,12 @@ Open the website, then **Scripting** and **Environment variables**. Add:
 |---|---|
 | `ConnectionStrings__DefaultConnection` | The **Local access** connection string of the database |
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
-| `SeedLogins__Admin__Username` | Your Admin name |
+| `SeedLogins__Admin__Username` | An Admin name that is hard to guess, so not `admin` |
 | `SeedLogins__Admin__Password` | A new, long password that you use nowhere else |
-| `SeedLogins__User__Username` | Your User name |
-| `SeedLogins__User__Password` | A different new password |
 
-Do not put these values in a file, a chat or GitHub. Set the passwords before you upload the
-app, because the first start creates the two logins and later changes here do not alter them.
+Do not put these values in a file, a chat or GitHub. Set the password before you upload the
+app, because the first start creates the Admin login and later changes here do not alter it.
+Everyone else can create an ordinary account on the site.
 
 ## 5. Upload the app
 

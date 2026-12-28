@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using TrafficManagement.API.Data;
+using TrafficManagement.API.Middleware;
 using TrafficManagement.API.Models;
 using TrafficManagement.API.Services;
 
@@ -40,12 +41,18 @@ if (Directory.Exists(privateFolder))
 }
 
 // Login: the browser keeps a cookie that JavaScript cannot read
+builder.Services.AddSingleton<LoginGuard>();
 builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
-        options.Cookie.Name = "TrafficManagement.Login";
+        // Online, the __Host- prefix makes the browser refuse a login cookie that
+        // another site on the same shared address (such as runasp.net) tries to set
+        options.Cookie.Name = builder.Environment.IsDevelopment()
+            ? "TrafficManagement.Login"
+            : "__Host-TrafficManagement.Login";
+        options.Cookie.Path = "/";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
         // Online, never send the login cookie over a connection without HTTPS
@@ -73,18 +80,27 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .Build());
 
-// Slow down password guessing: 10 login tries per minute per address
+// Limits per address, so that one visitor cannot guess passwords, create many
+// accounts or overload the site
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("login", context =>
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(
+        context => LimitPerAddress(context, 300, TimeSpan.FromMinutes(1)));
+    options.AddPolicy("login",
+        context => LimitPerAddress(context, 10, TimeSpan.FromMinutes(1)));
+    options.AddPolicy("register",
+        context => LimitPerAddress(context, 10, TimeSpan.FromHours(1)));
+
+    static RateLimitPartition<string> LimitPerAddress(
+        HttpContext context, int requests, TimeSpan window) =>
         RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            LoginGuard.GetAddressKey(context.Connection.RemoteIpAddress),
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(1)
-            }));
+                PermitLimit = requests,
+                Window = window
+            });
 });
 
 // Add API documentation
@@ -96,6 +112,14 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
+}
+
+app.UseSecurityChecks();
+
+if (!app.Environment.IsDevelopment())
+{
+    // After one HTTPS visit, the browser uses only HTTPS for this site
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();

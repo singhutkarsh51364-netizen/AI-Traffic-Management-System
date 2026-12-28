@@ -9,6 +9,8 @@ namespace TrafficManagement.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    // Anyone can create a User account, so raw records are for the Admin only
+    [Authorize(Roles = AppRoles.Admin)]
     public class RoadsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -40,7 +42,6 @@ namespace TrafficManagement.API.Controllers
 
         // POST: api/Roads
         [HttpPost]
-        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> AddRoad(RoadInput input)
         {
             var road = new Road();
@@ -59,7 +60,6 @@ namespace TrafficManagement.API.Controllers
         // PUT: api/Roads/1
         // To hide a road, set isActive to false. Its records are kept.
         [HttpPut("{id}")]
-        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> UpdateRoad(int id, RoadInput input)
         {
             var road = await _context.Roads.FindAsync(id);

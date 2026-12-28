@@ -659,6 +659,24 @@ p {
   color: var(--muted);
 }
 
+.route-card .best {
+  justify-self: start;
+  font-size: 13px;
+}
+
+.fork {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--blue);
+  border-radius: 14px;
+  background: var(--blue-soft);
+}
+
+.fork small {
+  color: var(--muted);
+}
+
 .ratings {
   margin: 0;
   padding: 0;

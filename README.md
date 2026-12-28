@@ -16,7 +16,8 @@ the driver about roads with recorded accidents.
 - Choose a start and destination by search, GPS or map click
 - See the driving route, distance, time and turn directions; pick one if several exist
 - See which accident-prone areas the route passes, and how much of it has risk data
-- Follow the route with GPS or a demo drive, with voice and on-screen risk alerts
+- Follow the route with live GPS, or preview it, with voice and on-screen risk alerts
+- See which way has fewer known risks when routes split
 
 **Admin**
 - Totals by risk level, search, risk filter, road details and the reasons for each score

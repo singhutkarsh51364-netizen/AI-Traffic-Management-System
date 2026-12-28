@@ -19,8 +19,27 @@ const SNAP_METRES = 30
 const SPEEDS = [1, 8, 30]
 const DEMO_TICK_MS = 100
 
+// What to say when the road splits. It compares known risks only.
+function getForkText({ difference }, areaCount) {
+  if (difference < 0) return 'Your route has fewer known risks than the other road.'
+  if (difference > 0) return 'The other road has fewer known risks than your route.'
+  return areaCount === 0
+    ? 'There is not enough data to compare the two roads.'
+    : 'Both roads have about the same known risks.'
+}
+
 // Moves along the chosen route, using the demo car or the device's GPS.
-function TripDrive({ voiceWorks, route, areas, mode, carRef, onStop }) {
+function TripDrive({
+  voiceWorks,
+  route,
+  areas,
+  forks,
+  isDemo,
+  mode,
+  carRef,
+  onSwitchRoute,
+  onStop
+}) {
   const [along, setAlong] = useState(0)
   const [voice, setVoice] = useState(true)
   const [retest, setRetest] = useState(null)
@@ -58,7 +77,7 @@ function TripDrive({ voiceWorks, route, areas, mode, carRef, onStop }) {
       },
       () => {
         setOffRoute(null)
-        setGpsMessage('GPS is blocked or not available. Try the demo drive.')
+        setGpsMessage('GPS is blocked or not available. You can still preview the route.')
       },
       { enableHighAccuracy: true }
     )
@@ -81,6 +100,11 @@ function TripDrive({ voiceWorks, route, areas, mode, carRef, onStop }) {
   const ahead = getNextWarning(areas, along, WARN_AHEAD_METRES)
   const level = here?.road.riskLevel ?? 'Unknown'
   const active = placeKnown && !arrived
+  const fork = active
+    ? forks.find(({ at }) => at > along && at - along <= WARN_AHEAD_METRES)
+    : undefined
+  const forkText = fork ? getForkText(fork, areas.length) : ''
+  const forkSpeech = fork && fork.difference !== 0 ? `The road splits ahead. ${forkText}` : ''
 
   // Each of these changes only once per road, so nothing is spoken twice.
   const hereSpeech =
@@ -98,6 +122,10 @@ function TripDrive({ voiceWorks, route, areas, mode, carRef, onStop }) {
     if (voice && aheadSpeech) alertDriver(aheadSpeech)
   }, [voice, aheadSpeech])
 
+  useEffect(() => {
+    if (voice && forkSpeech) alertDriver(forkSpeech)
+  }, [voice, forkSpeech])
+
   function jumpTo(index) {
     setPlaying(false)
     setAlong(Math.min(route.length, route.steps[index].along))
@@ -113,7 +141,7 @@ function TripDrive({ voiceWorks, route, areas, mode, carRef, onStop }) {
   })
 
   return (
-    <section className="drive" aria-label={mode === 'demo' ? 'Demo drive' : 'GPS trip'}>
+    <section className="drive" aria-label={mode === 'demo' ? 'Route preview' : 'GPS trip'}>
       <div className="turn-banner">
         {placeKnown ? (
           <>
@@ -135,6 +163,25 @@ function TripDrive({ voiceWorks, route, areas, mode, carRef, onStop }) {
           </>
         )}
       </div>
+
+      {fork && (
+        <div className="fork">
+          <strong>Road splits in {formatDistance(fork.at - along)}</strong>
+          <p>{forkText}</p>
+          <small>
+            {isDemo && 'Uses made-up demo records. '}No known risk does not mean safe.
+          </small>
+          {fork.difference > 0 && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => onSwitchRoute(fork.index)}
+            >
+              Take the other road
+            </button>
+          )}
+        </div>
+      )}
 
       {active && ahead && (
         <p className={`risk-alert ${ahead.road.riskLevel.toLowerCase()}`} role="alert">
@@ -208,7 +255,7 @@ function TripDrive({ voiceWorks, route, areas, mode, carRef, onStop }) {
 
       {mode === 'demo' && (
         <fieldset className="speeds">
-          <legend>Demo drive speed (no GPS)</legend>
+          <legend>Preview speed. This is not your real movement.</legend>
           {SPEEDS.map(value => (
             <button
               key={value}

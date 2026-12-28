@@ -135,7 +135,6 @@ function TripMap({
   // Draw the chosen route last so that it is on top of the others.
   const order = routes
     .map((route, index) => ({ route, index }))
-    .filter(({ index }) => !driving || index === selectedRoute)
     .sort((a, b) => (a.index === selectedRoute) - (b.index === selectedRoute))
 
   return (

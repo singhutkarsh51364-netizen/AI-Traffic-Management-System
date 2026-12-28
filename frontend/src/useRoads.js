@@ -31,7 +31,7 @@ export function useRoads(onSessionEnd) {
         setError('')
       } catch (err) {
         if (err.name !== 'AbortError') {
-          setError('Cannot load road data. Check that the C# API is running, then press Refresh.')
+          setError('Cannot load road data now. Press Refresh to try again.')
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false)

@@ -8,6 +8,8 @@ import TripDrive from './TripDrive'
 import TripMap from './TripMap'
 import {
   findAreasOnRoute,
+  findForks,
+  findLowestRiskRoute,
   findRoutes,
   formatDistance,
   formatDuration,
@@ -20,6 +22,9 @@ import { startAlerts, stopAlerts } from '../voice'
 
 // Set VITE_DEMO_DATA=false only after real, checked accident data is entered.
 const isDemo = import.meta.env.VITE_DEMO_DATA !== 'false'
+
+// Browsers give live GPS only to pages that use HTTPS.
+const canUseGps = window.isSecureContext
 
 function RouteRisk({ route, areas }) {
   const prone = areas.filter(({ road }) => isAccidentProne(road))
@@ -49,7 +54,8 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
   const [end, setEnd] = useState(null)
   const [picking, setPicking] = useState(null)
   const [routes, setRoutes] = useState([])
-  const [selectedRoute, setSelectedRoute] = useState(0)
+  // null until the person chooses a route
+  const [chosenRoute, setChosenRoute] = useState(null)
   const [message, setMessage] = useState('')
   const [tripMode, setTripMode] = useState(null)
   // Where the car is now. A ref, so that moving it does not redraw the page.
@@ -83,6 +89,13 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     () => routes.map(route => findAreasOnRoute(route, roadData.roads)),
     [routes, roadData.roads]
   )
+  // Suggest the route with the fewest known risks, or else the fastest one.
+  const lowestRisk = findLowestRiskRoute(areasByRoute)
+  const selectedRoute = chosenRoute ?? Math.max(0, lowestRisk)
+  const forks = useMemo(
+    () => (routes.length > 1 ? findForks(routes, areasByRoute, selectedRoute) : []),
+    [routes, areasByRoute, selectedRoute]
+  )
   const points = useMemo(
     () =>
       routes.length > 0
@@ -97,7 +110,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     else setEnd(place)
     setPicking(null)
     setRoutes([])
-    setSelectedRoute(0)
+    setChosenRoute(null)
     setMessage(other ? 'Finding routes...' : '')
   }
 
@@ -106,12 +119,13 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     setEnd(start)
     setPicking(null)
     setRoutes([])
-    setSelectedRoute(0)
+    setChosenRoute(null)
     setMessage(start && end ? 'Finding routes...' : '')
   }
 
   function startTrip(mode) {
     setPicking(null)
+    setChosenRoute(selectedRoute)
     setTripMode(mode)
     startAlerts().then(setVoiceWorks)
   }
@@ -143,7 +157,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
           routes={routes}
           selectedRoute={selectedRoute}
           onSelectRoute={index => {
-            if (!tripMode) setSelectedRoute(index)
+            if (!tripMode) setChosenRoute(index)
           }}
           points={points}
           carRef={tripMode && route ? carRef : null}
@@ -170,6 +184,9 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
               voiceWorks={voiceWorks}
               route={route}
               areas={areasByRoute[selectedRoute]}
+              forks={forks}
+              onSwitchRoute={setChosenRoute}
+              isDemo={isDemo}
               mode={tripMode}
               carRef={carRef}
               onStop={stopTrip}
@@ -228,28 +245,41 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                       type="button"
                       className="route-card"
                       aria-pressed={index === selectedRoute}
-                      onClick={() => setSelectedRoute(index)}
+                      onClick={() => setChosenRoute(index)}
                     >
                       <span className="route-time">
                         <strong>{formatDuration(option.duration)}</strong>
                         <span>{formatDistance(option.length)}</span>
                       </span>
+                      {index === lowestRisk && (
+                        <span className="level best">Fewest known risks</span>
+                      )}
                       <RiskStrip route={option} areas={areasByRoute[index]} />
                       <RouteRisk route={option} areas={areasByRoute[index]} />
                     </button>
                   ))}
                   <div className="actions">
-                    <button type="button" className="button large" onClick={() => startTrip('demo')}>
-                      Start demo drive
+                    <button
+                      type="button"
+                      className="button large"
+                      disabled={!canUseGps}
+                      onClick={() => startTrip('gps')}
+                    >
+                      Start trip
                     </button>
                     <button
                       type="button"
                       className="button secondary large"
-                      onClick={() => startTrip('gps')}
+                      onClick={() => startTrip('demo')}
                     >
-                      Start with GPS
+                      Preview route
                     </button>
                   </div>
+                  <p className="hint">
+                    {canUseGps
+                      ? 'Start trip follows your real movement with GPS. Preview plays the route by itself.'
+                      : 'Start trip needs HTTPS for live GPS, and this page is not using it yet. Preview plays the route by itself.'}
+                  </p>
                   <RoadRatings route={route} areas={areasByRoute[selectedRoute]} isDemo={isDemo} />
                   <details>
                     <summary>All directions</summary>

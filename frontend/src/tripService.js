@@ -206,6 +206,62 @@ export function getRatedStretches(areas) {
   })
 }
 
+// Below this difference, two ways count as having the same known risk.
+const SAME_RISK_METRES = 50
+
+function getKnownRisk(areas, from) {
+  const risk = { High: 0, Medium: 0 }
+  for (const stretch of getRatedStretches(areas)) {
+    if (stretch.level in risk) {
+      risk[stretch.level] += Math.max(0, stretch.to - Math.max(stretch.from, from))
+    }
+  }
+  return risk
+}
+
+// Negative when way A has less known risk than way B, positive when it has more, and
+// 0 when they are about the same. High risk counts first. Roads without data count as
+// having no KNOWN risk, so this never means that a way is safe.
+export function compareKnownRisk(areasA, areasB, from = 0) {
+  const a = getKnownRisk(areasA, from)
+  const b = getKnownRisk(areasB, from)
+  for (const level of ['High', 'Medium']) {
+    if (Math.abs(a[level] - b[level]) >= SAME_RISK_METRES) return a[level] - b[level]
+  }
+  return 0
+}
+
+// The route with less known risk than every other one, or -1 when there is none.
+export function findLowestRiskRoute(areasByRoute) {
+  if (areasByRoute.length < 2) return -1
+  return areasByRoute.findIndex((areas, index) =>
+    areasByRoute.every(
+      (other, otherIndex) => otherIndex === index || compareKnownRisk(areas, other) < 0
+    )
+  )
+}
+
+// The places where another route leaves the chosen one, nearest first. Routes from
+// the route service share exactly the same points until they split.
+export function findForks(routes, areasByRoute, selected) {
+  const { path, distances } = routes[selected]
+  return routes
+    .flatMap((other, index) => {
+      if (index === selected) return []
+      const split = path.findIndex(
+        (point, i) => point[0] !== other.path[i]?.[0] || point[1] !== other.path[i]?.[1]
+      )
+      if (split < 2) return []
+      const at = distances[split - 1]
+      return [{
+        at,
+        index,
+        difference: compareKnownRisk(areasByRoute[selected], areasByRoute[index], at)
+      }]
+    })
+    .sort((a, b) => a.at - b.at)
+}
+
 export function formatDistance(metres) {
   return metres < 1000
     ? `${Math.round(metres / 10) * 10} m`

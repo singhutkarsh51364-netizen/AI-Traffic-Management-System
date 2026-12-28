@@ -1,40 +1,68 @@
-// A drawing of a road at sunrise, for the login page.
+// The background of the login page: a night street map with one route on it.
+// The route uses the same risk colours as the app.
+const route = 'M150 905C190 800 250 770 330 742S470 690 480 600 440 420 520 330 760 230 900 250s230 30 320-30 110-50 210-50'
+
+const mainRoads = [
+  'M-40 700C240 640 420 760 720 720s560-160 940-90',
+  'M-40 260C200 330 380 200 640 170s620 90 1020-60',
+  'M300-40C350 220 250 480 340 742s60 220 40 300',
+  'M1250-40c-60 200 60 380 10 580s-120 340-90 500'
+]
+
 function LoginScene() {
   return (
     <svg
       className="login-scene"
-      viewBox="0 0 900 1000"
-      preserveAspectRatio="xMidYMax slice"
+      viewBox="0 0 1600 1000"
+      preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1b4f9c" />
-          <stop offset="0.55" stopColor="#7fb2e5" />
-          <stop offset="1" stopColor="#ffe0b0" />
-        </linearGradient>
-        <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5b6b7d" />
-          <stop offset="1" stopColor="#26323f" />
-        </linearGradient>
+        <radialGradient id="night" cx="0.5" cy="0.45" r="0.8">
+          <stop offset="0" stopColor="#1d56b8" />
+          <stop offset="0.5" stopColor="#123a80" />
+          <stop offset="1" stopColor="#0a2150" />
+        </radialGradient>
+        <pattern id="streets" width="150" height="110" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+          <path d="M0 0h150M0 62h96M0 0v110M96 0v110M96 34h54" fill="none" stroke="#7fa9f5" strokeWidth="3" opacity="0.2" />
+        </pattern>
       </defs>
-      <rect width="900" height="1000" fill="url(#sky)" />
-      <circle cx="610" cy="520" r="64" fill="#fff3d1" />
-      <path d="M0 560 150 450l110 80 140-130 170 150 120-80 210 110v460H0z" fill="#7f9fc4" />
-      <path d="M0 610q170-90 340-30t330-20 230 20v420H0z" fill="#4f8a78" />
-      <path d="M0 680q220-70 430-20t470-40v380H0z" fill="#2f6d58" />
-      <path d="M452 640c-60 40 90 70 40 130S250 860 130 1000h640c-20-120 0-170-60-230s-190-90-240-130z" fill="url(#road)" />
-      <path d="M452 640c-60 40 90 70 40 130S250 860 130 1000h22c120-130 310-170 356-228s-70-92-40-132z" fill="#f2f5f7" opacity="0.85" />
-      <path className="scene-line" d="M462 642c-20 45 130 75 110 135S440 890 430 1000" fill="none" stroke="#ffd54a" strokeWidth="9" strokeDasharray="34 30" />
-      <path d="M0 830q90-60 190-30 40 90-60 200H0z" fill="#1f5140" />
-      <path d="M900 760q-110 0-150 80t60 160h90z" fill="#1f5140" />
-      <g>
-        <rect x="716" y="640" width="10" height="190" fill="#c9d3dc" />
-        <path d="M721 520 798 652H644z" fill="#ffffff" />
-        <path d="M721 538 784 644H658z" fill="#d93025" />
-        <path d="M721 560 768 636H674z" fill="#ffffff" />
-        <path d="M717 580h8l-2 32h-4z" fill="#10243a" />
-        <circle cx="721" cy="622" r="5" fill="#10243a" />
+
+      <rect width="1600" height="1000" fill="url(#night)" />
+      <rect width="1600" height="1000" fill="url(#streets)" />
+
+      <path d="M-40 470C160 420 240 560 430 540s260-120 460-60 260 160 440 110 200-120 320-100v110c-120-20-170 60-310 100s-270-60-460-120-250 40-420 70S160 540-40 590z" fill="#0b2a63" />
+      <path d="M1330 690l170-40 60 150-190 60z" fill="#1c6f6a" opacity="0.55" />
+      <path d="M60 90l150-40 50 130-170 40z" fill="#1c6f6a" opacity="0.55" />
+      <path d="M560 850l190-30 30 110-200 40z" fill="#1c6f6a" opacity="0.4" />
+
+      {mainRoads.map(road => (
+        <g key={road} fill="none" strokeLinecap="round">
+          <path d={road} stroke="#0a2150" strokeWidth="20" opacity="0.6" />
+          <path d={road} stroke="#6f97e0" strokeWidth="11" opacity="0.6" />
+        </g>
+      ))}
+
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={route} stroke="#5f9bff" strokeWidth="34" opacity="0.22" />
+        <path d={route} stroke="#ffffff" strokeWidth="17" />
+        <path d={route} stroke="#3f83ff" strokeWidth="11" />
+        <path d={route} pathLength="100" stroke="#22b563" strokeWidth="11" strokeDasharray="7 200" strokeDashoffset="-8" />
+        <path d={route} pathLength="100" stroke="#f5c02c" strokeWidth="11" strokeDasharray="7 200" strokeDashoffset="-31" />
+        <path d={route} pathLength="100" stroke="#e5352b" strokeWidth="11" strokeDasharray="7 200" strokeDashoffset="-79" />
+        <path className="scene-car" d={route} pathLength="100" stroke="#ffffff" strokeWidth="13" strokeDasharray="1.2 98.8" />
+      </g>
+
+      <circle cx="150" cy="905" r="20" fill="#ffffff" />
+      <circle cx="150" cy="905" r="11" fill="#1a5fe0" />
+
+      <path d="M1430 170s-34-37-34-64a34 34 0 0 1 68 0c0 27-34 64-34 64z" fill="#e5352b" stroke="#ffffff" strokeWidth="4" />
+      <circle cx="1430" cy="106" r="12" fill="#ffffff" />
+
+      <g transform="translate(1160 158)">
+        <path d="M0-42 44 34H-44z" fill="#e5352b" stroke="#ffffff" strokeWidth="6" strokeLinejoin="round" />
+        <path d="M0-16v24" stroke="#ffffff" strokeWidth="7" strokeLinecap="round" />
+        <circle cy="22" r="4.500" fill="#ffffff" />
       </g>
     </svg>
   )

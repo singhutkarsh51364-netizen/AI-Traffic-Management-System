@@ -58,79 +58,77 @@ function Login({ onLogin }) {
   return (
     <main className="login-page">
       <LoginScene />
-      <div className="login-side">
-        <div className="login-card">
-          <Brand />
-          <p>See accident-prone roads before you drive through them.</p>
+      <div className="login-card">
+        <Brand />
+        <p>See accident-prone roads before you drive through them.</p>
 
-          <button
-            type="button"
-            className="button large"
-            onClick={() => onLogin({ username: 'Guest', role: 'Guest' })}
-          >
-            Plan a trip as a guest
-          </button>
+        <button
+          type="button"
+          className="button large"
+          onClick={() => onLogin({ username: 'Guest', role: 'Guest' })}
+        >
+          Plan a trip as a guest
+        </button>
 
-          <p className="or">{creating ? 'or create an account' : 'or log in'}</p>
+        <p className="or">{creating ? 'or create an account' : 'or log in'}</p>
 
-          <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit}>
+          <label>
+            Username
+            <input name="username" autoComplete="username" maxLength={creating ? 30 : 50} required />
+            {creating && (
+              <small>3 to 30 letters, numbers or underscores. Do not use your full name.</small>
+            )}
+          </label>
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete={creating ? 'new-password' : 'current-password'}
+              minLength={creating ? 10 : undefined}
+              maxLength={200}
+              required
+            />
+            {creating && <small>At least 10 characters. Use one that you use nowhere else.</small>}
+          </label>
+          {creating && (
             <label>
-              Username
-              <input name="username" autoComplete="username" maxLength={creating ? 30 : 50} required />
-              {creating && (
-                <small>3 to 30 letters, numbers or underscores. Do not use your full name.</small>
-              )}
-            </label>
-            <label>
-              Password
+              Repeat password
               <input
-                name="password"
+                name="repeat"
                 type="password"
-                autoComplete={creating ? 'new-password' : 'current-password'}
-                minLength={creating ? 10 : undefined}
+                autoComplete="new-password"
                 maxLength={200}
                 required
               />
-              {creating && <small>At least 10 characters. Use one that you use nowhere else.</small>}
+              <small>A forgotten password cannot be reset yet, so save it.</small>
             </label>
-            {creating && (
-              <label>
-                Repeat password
-                <input
-                  name="repeat"
-                  type="password"
-                  autoComplete="new-password"
-                  maxLength={200}
-                  required
-                />
-                <small>A forgotten password cannot be reset yet, so save it.</small>
-              </label>
-            )}
+          )}
 
-            {!canLogIn && (
-              <p className="warning">
-                Accounts are off because this page is not using HTTPS. You can still plan a trip
-                as a guest.
-              </p>
-            )}
-            {error && <p role="alert" className="error">{error}</p>}
+          {!canLogIn && (
+            <p className="warning">
+              Accounts are off because this page is not using HTTPS. You can still plan a trip
+              as a guest.
+            </p>
+          )}
+          {error && <p role="alert" className="error">{error}</p>}
 
-            <button type="submit" className="button secondary large" disabled={sending || !canLogIn}>
-              {sending ? 'Please wait...' : creating ? 'Create account' : 'Log in'}
-            </button>
-          </form>
-
-          <button
-            type="button"
-            className="button text"
-            onClick={() => {
-              setCreating(!creating)
-              setError('')
-            }}
-          >
-            {creating ? 'I already have an account' : 'New here? Create an account'}
+          <button type="submit" className="button secondary large" disabled={sending || !canLogIn}>
+            {sending ? 'Please wait...' : creating ? 'Create account' : 'Log in'}
           </button>
-        </div>
+        </form>
+
+        <button
+          type="button"
+          className="button text"
+          onClick={() => {
+            setCreating(!creating)
+            setError('')
+          }}
+        >
+          {creating ? 'I already have an account' : 'New here? Create an account'}
+        </button>
       </div>
     </main>
   )

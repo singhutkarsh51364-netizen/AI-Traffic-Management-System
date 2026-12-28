@@ -295,24 +295,26 @@ p {
   box-shadow: var(--shadow);
 }
 
-/* Login */
+/* Login: a centred box over a drawn night map */
 
 .login-page {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr);
   min-height: 100dvh;
-  background: #ffffff;
+  padding: 32px 16px;
+  place-items: center;
+  background: #0a2150;
 }
 
 .login-scene {
-  display: block;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
-  max-height: 100dvh;
 }
 
-.scene-line {
-  animation: drive-past 2.4s linear infinite;
+.scene-car {
+  animation: drive-past 14s linear infinite;
 }
 
 @keyframes drive-past {
@@ -320,22 +322,29 @@ p {
     stroke-dashoffset: 0;
   }
   to {
-    stroke-dashoffset: -128;
+    stroke-dashoffset: -100;
   }
 }
 
-.login-side {
+.login-card {
+  position: relative;
   display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
   padding: 32px;
-  place-items: center;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgb(4 14 40 / 55%);
+  animation: rise 0.5s ease-out;
 }
 
-.login-card {
-  display: grid;
-  gap: 20px;
-  width: 100%;
-  max-width: 370px;
-  animation: rise 0.5s ease-out;
+.login-card .brand {
+  justify-content: center;
+}
+
+.login-card > .brand + p {
+  text-align: center;
 }
 
 .login-card .brand h1 {
@@ -348,7 +357,7 @@ p {
 }
 
 .login-card > p {
-  font-size: 18px;
+  font-size: 16px;
   color: var(--muted);
 }
 
@@ -1154,14 +1163,8 @@ tbody tr:hover {
 /* Phones */
 
 @media (max-width: 760px) {
-  .login-page {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 24dvh auto;
-  }
-
-  .login-side {
-    padding: 24px 20px 32px;
-    place-items: start center;
+  .login-card {
+    padding: 24px 20px;
   }
 
   .demo-strip {

@@ -1,4 +1,4 @@
-# Navira
+# Navira – Road Accident Risk Map
 
 Navira is a full-stack web app that shows road risk on a map, plans a driving route, and warns
 the driver about roads with recorded accidents.

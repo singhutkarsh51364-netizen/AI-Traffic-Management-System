@@ -6,7 +6,7 @@ function Brand({ heading: Heading = 'h1' }) {
         <path d="M10 26 14 7h4l4 19z" fill="#ffffff" />
         <path d="M16 9v3M16 15v3.5M16 21.5V26" stroke="#1a5fe0" strokeWidth="1.8" />
       </svg>
-      <Heading>Traffic Risk</Heading>
+      <Heading>Navira</Heading>
     </div>
   )
 }

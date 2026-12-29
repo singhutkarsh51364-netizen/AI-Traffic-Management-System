@@ -52,7 +52,7 @@ function SecondStep({ user, onUserChange }) {
   const on = user.secondStep
   const appLink =
     key &&
-    `otpauth://totp/Traffic%20Risk:${encodeURIComponent(user.username)}?secret=${key}&issuer=Traffic%20Risk`
+    `otpauth://totp/Navira:${encodeURIComponent(user.username)}?secret=${key}&issuer=Navira`
 
   async function start() {
     setError('')

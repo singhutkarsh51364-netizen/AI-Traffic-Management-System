@@ -5,7 +5,7 @@ import pandas as pd
 import joblib
 
 app = FastAPI(
-    title="AI Traffic Management ML Service",
+    title="Navira ML Service",
     description="Machine Learning service for accident risk and traffic congestion prediction",
     version="1.0.0"
 )
@@ -29,7 +29,7 @@ class AccidentInput(BaseModel):
 @app.get("/")
 def home():
     return {
-        "message": "AI Traffic Management ML Service is running!",
+        "message": "Navira ML Service is running!",
         "status": "success"
     }
 

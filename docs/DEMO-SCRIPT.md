@@ -2,7 +2,7 @@
 
 Before you start: run the API and the website, and check that you have internet.
 
-1. **Introduce it (20 seconds).** "This app shows road risk on a map and warns drivers
+1. **Introduce it (20 seconds).** "Navira shows road risk on a map and warns drivers
    about roads with recorded accidents. I used React, ASP.NET Core and SQL Server. The
    data you see is sample data."
 2. **Plan a trip (60 seconds).** Click **Plan a trip as a guest**. Search `Raj Nagar Ghaziabad`

@@ -283,6 +283,18 @@ p {
   background: #c2410c;
 }
 
+.map-bend {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 4px;
+  border: 2px solid #14212e;
+  border-radius: 3px;
+  background: #fbc02d;
+  transform: rotate(45deg);
+}
+
 .car {
   width: 48px;
   height: 48px;
@@ -813,6 +825,11 @@ p {
 
 .risk-alert.userreport {
   background: #9a3412;
+}
+
+.risk-alert.bend {
+  color: #3d2c00;
+  background: #fff3c4;
 }
 
 .risk-alert .icon {

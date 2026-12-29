@@ -14,9 +14,9 @@ import 'leaflet/dist/leaflet.css'
 import Icon from './Icon'
 import MapCar from './MapCar'
 import RoadPopup from './RoadPopup'
-import { getPathBetween } from '../geo'
+import { getPathBetween, getPointAt } from '../geo'
 import { getRiskColor, getRoadPositions } from '../roadUtils'
-import { getRatedStretches, riskMessages } from '../tripService'
+import { describeBends, getRatedStretches, riskMessages } from '../tripService'
 
 const defaultCenter = [28.672, 77.4615]
 
@@ -48,6 +48,12 @@ const warningIcons = Object.fromEntries(
     })
   ])
 )
+
+const bendIcon = L.divIcon({
+  className: '',
+  iconSize: [22, 22],
+  html: '<div class="map-bend"></div>'
+})
 
 function MapClicks({ active, onPoint }) {
   const map = useMapEvents({
@@ -215,6 +221,23 @@ function TripMap({
             alt={`${riskMessages[road.riskLevel]}: ${road.roadName}`}
           >
             <RoadPopup road={road} />
+          </Marker>
+        ))}
+
+        {routes[selectedRoute]?.bends.map(bend => (
+          <Marker
+            key={`${selectedRoute}-bend-${bend.from}`}
+            position={getPointAt(
+              routes[selectedRoute].path,
+              routes[selectedRoute].distances,
+              (bend.from + bend.to) / 2
+            )}
+            icon={bendIcon}
+            interactive={!picking}
+            title={describeBends(bend)}
+            alt={describeBends(bend)}
+          >
+            <Tooltip direction="top">{describeBends(bend)}</Tooltip>
           </Marker>
         ))}
 

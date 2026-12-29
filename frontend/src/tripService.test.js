@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { getCumulativeDistances } from './geo.js'
 import { parsePath, toArea } from './roadUtils.js'
 import {
   compareKnownRisk,
   findAreasOnRoute,
+  findBendsOnRoute,
   findForks,
   findLowestRiskRoute,
   getAreaAt,
@@ -125,4 +127,17 @@ test('accident-prone needs both an accident and a High or Medium level', () => {
   assert.equal(isAccidentProne(road), true)
   assert.equal(isAccidentProne({ ...road, accidentCount: 0 }), false)
   assert.equal(isAccidentProne({ ...road, riskLevel: 'Low' }), false)
+})
+
+test('looks for bends only on faster roads and away from junctions', () => {
+  const corner = [[28.66, 77.45], [28.6645, 77.45], [28.6645, 77.4551]]
+  const measured = getCumulativeDistances(corner)
+  const total = measured[2]
+  const count = sections => findBendsOnRoute(corner, measured, sections).length
+  assert.equal(count([{ from: 0, to: total, speed: 40, roundabout: false }]), 1)
+  assert.equal(count([{ from: 0, to: total, speed: 15, roundabout: false }]), 0)
+  assert.equal(count([
+    { from: 0, to: measured[1], speed: 40, roundabout: false },
+    { from: measured[1], to: total, speed: 40, roundabout: false }
+  ]), 0)
 })

@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   distanceBetween,
   findNearbyStretch,
+  findSharpBends,
   getCumulativeDistances,
   getHeadingAt,
   getPointAt,
@@ -66,4 +67,33 @@ test('turns the short way round', () => {
   assert.equal(getTurnBetween(350, 10), 20)
   assert.equal(getTurnBetween(10, 350), -20)
   assert.equal(getTurnBetween(730, 0), -10)
+})
+
+test('finds a sharp bend from the shape of the road', () => {
+  // North for 500 m, then east for 500 m.
+  const corner = [[28.66, 77.45], [28.6645, 77.45], [28.6645, 77.4551]]
+  const measured = getCumulativeDistances(corner)
+  const bends = findSharpBends(corner, measured)
+  assert.equal(bends.length, 1)
+  assert.equal(bends[0].count, 1)
+  near((bends[0].from + bends[0].to) / 2, 500, 15)
+  assert.deepEqual(findSharpBends(corner, measured, () => true), [])
+})
+
+test('does not call a straight or gently curving road a sharp bend', () => {
+  assert.deepEqual(findSharpBends(path, distances), [])
+  // A quarter circle with a radius of about 300 m.
+  const curve = Array.from({ length: 31 }, (_, i) => {
+    const angle = (i / 30) * (Math.PI / 2)
+    return [28.66 + 0.0027 * Math.sin(angle), 77.45 - 0.00307 * Math.cos(angle)]
+  })
+  assert.deepEqual(findSharpBends(curve, getCumulativeDistances(curve)), [])
+})
+
+test('counts bends that follow each other as one stretch', () => {
+  // Three right-angle bends, 111 m apart.
+  const zigzag = [[28.66, 77.45], [28.662, 77.45], [28.662, 77.45114], [28.663, 77.45114], [28.663, 77.4532]]
+  const bends = findSharpBends(zigzag, getCumulativeDistances(zigzag))
+  assert.equal(bends.length, 1)
+  assert.equal(bends[0].count, 3)
 })

@@ -4,6 +4,7 @@ import RiskStrip from './RiskStrip'
 import { locateOnPath } from '../geo'
 import { getRiskColor } from '../roadUtils'
 import {
+  describeBends,
   formatDistance,
   formatDuration,
   getAreaAt,
@@ -14,6 +15,7 @@ import {
 import { alertDriver, startAlerts, stopAlerts } from '../voice'
 
 const WARN_AHEAD_METRES = 500
+const BEND_AHEAD_METRES = 300
 const OFF_ROUTE_METRES = 100
 // Closer than this, a GPS position is drawn on the route line.
 const SNAP_METRES = 30
@@ -111,6 +113,11 @@ function TripDrive({
   const forkText = fork ? getForkText(fork, areas.length) : ''
   const forkSpeech = fork && fork.difference !== 0 ? `The road splits ahead. ${forkText}` : ''
 
+  const bend = active
+    ? route.bends.find(({ from, to }) => to > along && from - along <= BEND_AHEAD_METRES)
+    : undefined
+  const bendSpeech = bend ? `${describeBends(bend)} ahead. Slow down.` : ''
+
   // Each of these changes only once per road, so nothing is spoken twice.
   const hereSpeech =
     active && here ? `${riskMessages[level]}${isReported(here.road) ? ':' : ' on'} ${here.road.roadName}.` : ''
@@ -126,6 +133,10 @@ function TripDrive({
   useEffect(() => {
     if (voice && aheadSpeech) alertDriver(aheadSpeech)
   }, [voice, aheadSpeech])
+
+  useEffect(() => {
+    if (voice && bendSpeech) alertDriver(bendSpeech)
+  }, [voice, bendSpeech, bend?.from])
 
   useEffect(() => {
     if (voice && forkSpeech) alertDriver(forkSpeech)
@@ -196,6 +207,19 @@ function TripDrive({
               {nameArea(ahead.road)} in {formatDistance(ahead.from - along)}
             </strong>
             {ahead.road.roadName}. Drive carefully.
+          </span>
+        </p>
+      )}
+
+      {bend && (
+        <p className="risk-alert bend" role="alert">
+          <i className="map-bend" />
+          <span>
+            <strong>
+              {describeBends(bend)}{' '}
+              {bend.from > along ? `in ${formatDistance(bend.from - along)}` : 'here'}
+            </strong>
+            Slow down.
           </span>
         </p>
       )}

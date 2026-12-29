@@ -44,8 +44,15 @@ export function getCumulativeDistances(path) {
 }
 
 export function getPointAt(path, distances, along) {
-  const next = distances.findIndex(distance => distance >= along)
-  if (next === -1) return path[path.length - 1]
+  if (!(along <= distances[distances.length - 1])) return path[path.length - 1]
+  // Binary search for the first distance that is not before `along`.
+  let next = 0
+  let high = distances.length - 1
+  while (next < high) {
+    const middle = (next + high) >> 1
+    if (distances[middle] >= along) high = middle
+    else next = middle + 1
+  }
   if (next === 0) return path[0]
 
   const length = distances[next] - distances[next - 1]
@@ -75,6 +82,43 @@ export function getHeadingAt(path, distances, along) {
 // The shortest turn from one heading to another: -180 to 180 degrees.
 export function getTurnBetween(from, to) {
   return ((((to - from) % 360) + 540) % 360) - 180
+}
+
+// A bend is sharp when the road turns this much within BEND_METRES, which is a curve
+// with a radius of about 65 metres or less.
+const BEND_DEGREES = 60
+const BEND_METRES = 70
+// Bends closer together than this are one stretch.
+const BEND_GAP_METRES = 300
+
+// Finds sharp bends from the shape of the path, as { from, to, count }. `isSkipped` leaves
+// out places such as junctions. This says nothing about accidents.
+export function findSharpBends(path, distances, isSkipped = () => false) {
+  const total = distances[distances.length - 1]
+  const half = BEND_METRES / 2
+  const stretches = []
+  let last = -Infinity
+  let lastSide = 0
+
+  for (let along = half; along <= total - half; along += 10) {
+    const turn = getTurnBetween(
+      getHeadingAt(path, distances, along - half),
+      getHeadingAt(path, distances, along + half)
+    )
+    if (Math.abs(turn) < BEND_DEGREES || isSkipped(along)) continue
+
+    const side = Math.sign(turn)
+    const stretch = stretches[stretches.length - 1]
+    if (stretch && along - last <= BEND_GAP_METRES) {
+      if (along - last > 20 || side !== lastSide) stretch.count += 1
+      stretch.to = along
+    } else {
+      stretches.push({ from: along, to: along, count: 1 })
+    }
+    last = along
+    lastSide = side
+  }
+  return stretches
 }
 
 // Finds how far along the path a GPS position is, and how far off the path.

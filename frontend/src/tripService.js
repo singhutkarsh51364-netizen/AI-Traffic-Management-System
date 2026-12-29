@@ -1,4 +1,4 @@
-import { findNearbyStretch, getCumulativeDistances } from './geo.js'
+import { findNearbyStretch, findSharpBends, getCumulativeDistances } from './geo.js'
 import { getRoadPositions } from './roadUtils.js'
 
 // Free public services with fair-use limits: fine for a demo, not for heavy use.
@@ -59,6 +59,29 @@ export function describeStep({ maneuver, name }) {
   return name ? `Continue on ${name}` : 'Continue straight'
 }
 
+// Sharp turns at junctions already have an instruction, and slow streets do not surprise
+// a driver, so bends are looked for only between junctions on faster roads.
+const JUNCTION_METRES = 60
+const MIN_BEND_SPEED_KMH = 28
+
+export function findBendsOnRoute(path, distances, sections) {
+  let index = 0
+  return findSharpBends(path, distances, along => {
+    while (index < sections.length - 1 && sections[index].to < along) index += 1
+    const { from, to, speed, roundabout } = sections[index]
+    return (
+      roundabout ||
+      speed < MIN_BEND_SPEED_KMH ||
+      along - from < JUNCTION_METRES ||
+      to - along < JUNCTION_METRES
+    )
+  })
+}
+
+export function describeBends({ count }) {
+  return count === 1 ? 'Sharp bend' : `${count} sharp bends`
+}
+
 // Name of the picture shown for a step.
 export function getStepIcon({ type, modifier }) {
   if (type === 'arrive') return 'pin'
@@ -85,7 +108,10 @@ export async function findRoutes(start, end, signal) {
     const distances = getCumulativeDistances(path)
     const steps = []
     const parts = []
+    const sections = []
     let along = 0
+    // The service measures the earth slightly differently, which adds up on long routes.
+    const scale = route.distance > 0 ? distances[distances.length - 1] / route.distance : 1
 
     for (const step of route.legs.flatMap(leg => leg.steps)) {
       // Leaving a roundabout is already covered by "take exit".
@@ -93,12 +119,19 @@ export async function findRoutes(start, end, signal) {
         steps.push({ text: describeStep(step), icon: getStepIcon(step.maneuver), along })
       }
       const name = step.name || step.ref || 'Road without a name'
+      const length = step.distance * scale
       const last = parts[parts.length - 1]
-      if (step.distance > 0) {
-        if (last?.name === name) last.to = along + step.distance
-        else parts.push({ name, from: along, to: along + step.distance })
+      if (length > 0) {
+        if (last?.name === name) last.to = along + length
+        else parts.push({ name, from: along, to: along + length })
+        sections.push({
+          from: along,
+          to: along + length,
+          speed: step.duration > 0 ? (step.distance / step.duration) * 3.6 : 0,
+          roundabout: ['roundabout', 'rotary'].includes(step.maneuver.type)
+        })
       }
-      along += step.distance
+      along += length
     }
 
     return {
@@ -107,7 +140,8 @@ export async function findRoutes(start, end, signal) {
       length: distances[distances.length - 1],
       duration: route.duration,
       steps,
-      parts
+      parts,
+      bends: findBendsOnRoute(path, distances, sections)
     }
   })
 }
@@ -124,13 +158,30 @@ export function isAccidentProne(road) {
   return known && getRoadPositions(road) !== null
 }
 
+// [south, west, north, east], made larger by `margin` degrees. It quickly rules out places
+// that are far from the route.
+function getBox(points, margin) {
+  const box = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const [latitude, longitude] of points) {
+    box[0] = Math.min(box[0], latitude - margin)
+    box[1] = Math.min(box[1], longitude - margin)
+    box[2] = Math.max(box[2], latitude + margin)
+    box[3] = Math.max(box[3], longitude + margin)
+  }
+  return box
+}
+
+const overlaps = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
+
 // Every road with map coordinates that the route passes, in driving order.
 export function findAreasOnRoute(route, roads) {
+  const box = getBox(route.path, 0.002)
   return roads
     .flatMap(road => {
       const line = getRoadPositions(road)
       const stretch =
-        line && findNearbyStretch(route.path, route.distances, line, NEARBY_METRES)
+        line &&
+        overlaps(box, getBox(line, 0)) && findNearbyStretch(route.path, route.distances, line, NEARBY_METRES)
       const crossing =
         stretch && line.length > 2 && stretch.to - stretch.from < MIN_LONG_ROAD_METRES
       return stretch && !crossing ? [{ road, ...stretch }] : []

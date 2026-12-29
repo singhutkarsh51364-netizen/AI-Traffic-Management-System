@@ -32,6 +32,7 @@ const canUseGps = window.isSecureContext
 function RouteRisk({ route, areas }) {
   const prone = areas.filter(({ road }) => isAccidentProne(road))
   const covered = getCoveredLength(areas)
+  const bends = route.bends.reduce((sum, { count }) => sum + count, 0)
 
   return (
     <>
@@ -47,6 +48,11 @@ function RouteRisk({ route, areas }) {
           ? 'Not enough data for this route'
           : `Risk data for ${formatDistance(covered)} of ${formatDistance(route.length)}. The rest has not enough data.`}
       </small>
+      {bends > 0 && (
+        <small>
+          {bends === 1 ? '1 sharp bend' : `${bends} sharp bends`}, found from the shape of the road
+        </small>
+      )}
     </>
   )
 }
@@ -341,6 +347,11 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                   accident-prone, as reported in the news. The list is not complete, and the
                   positions are approximate. Orange marks are reports from users, approved by
                   the Admin. Click a mark to see its source.
+                </p>
+                <p>
+                  Yellow diamonds are sharp bends, found from the shape of the road on the open
+                  map. They work anywhere in India, but some bends may be missing. A bend is not
+                  a record of accidents.
                 </p>
                 {roadData.roads.length > 0 && (
                   <p>

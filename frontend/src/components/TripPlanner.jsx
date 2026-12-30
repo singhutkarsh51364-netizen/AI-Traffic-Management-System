@@ -18,6 +18,8 @@ import {
   isAccidentProne,
   riskMessages
 } from '../tripService'
+import { describeSpots, findSpotsOnRoute, shortenList } from '../indiaPlaces'
+import { useIndiaPlaces } from '../useIndiaPlaces'
 import { useRoads } from '../useRoads'
 import { useMediaQuery } from '../useMediaQuery'
 import { startAlerts, stopAlerts } from '../voice'
@@ -29,9 +31,10 @@ const scoresAreDemo = import.meta.env.VITE_DEMO_DATA !== 'false'
 // Browsers give live GPS only to pages that use HTTPS.
 const canUseGps = window.isSecureContext
 
-function RouteRisk({ route, areas }) {
+function RouteRisk({ route, areas, spots }) {
   const prone = areas.filter(({ road }) => isAccidentProne(road))
   const covered = getCoveredLength(areas)
+  const otherSpots = describeSpots(spots)
   const bends = route.bends.reduce((sum, { count }) => sum + count, 0)
 
   return (
@@ -39,10 +42,11 @@ function RouteRisk({ route, areas }) {
       <small>
         {prone.length === 0
           ? 'No accident-prone area in our records'
-          : `Accident-prone: ${prone
-              .map(({ road }) => `${road.roadName} (${riskMessages[road.riskLevel]})`)
-              .join(', ')}`}
+          : `Accident-prone: ${shortenList(
+              prone.map(({ road }) => `${road.roadName} (${riskMessages[road.riskLevel]})`)
+            )}`}
       </small>
+      {otherSpots && <small>Also on this route: {otherSpots}</small>}
       <small>
         {covered === 0
           ? 'Not enough data for this route'
@@ -59,6 +63,7 @@ function RouteRisk({ route, areas }) {
 
 function TripPlanner({ user, onLogout, onSessionEnd }) {
   const roadData = useRoads(onSessionEnd)
+  const { spots, failed: spotsFailed } = useIndiaPlaces()
   const [start, setStart] = useState(null)
   const [end, setEnd] = useState(null)
   const [picking, setPicking] = useState(null)
@@ -101,9 +106,19 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
     [roadData.roads, roadData.places]
   )
   const areas = known.filter(isAccidentProne)
+  const spotsByRoute = useMemo(
+    () => routes.map(route => findSpotsOnRoute(route, spots)),
+    [routes, spots]
+  )
   const areasByRoute = useMemo(
-    () => routes.map(route => findAreasOnRoute(route, known)),
-    [routes, known]
+    () =>
+      routes.map((route, index) =>
+        [
+          ...findAreasOnRoute(route, known),
+          ...spotsByRoute[index].filter(({ road }) => road.riskLevel)
+        ].sort((a, b) => a.from - b.from)
+      ),
+    [routes, known, spotsByRoute]
   )
   // Suggest the route with the fewest known risks, or else the fastest one.
   const lowestRisk = findLowestRiskRoute(areasByRoute)
@@ -179,6 +194,7 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
         <TripMap
           areas={areas}
           routeAreas={areasByRoute[selectedRoute]}
+          spots={spots}
           start={start}
           end={end}
           reportPlace={reportPlace}
@@ -204,6 +220,11 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
           {roadData.error && (
             <p role="alert" className="error">
               {roadData.error} Accident-prone areas may be missing until then.
+            </p>
+          )}
+          {spotsFailed && (
+            <p role="status" className="hint">
+              Some accident places outside Ghaziabad could not be loaded.
             </p>
           )}
 
@@ -285,7 +306,11 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                         <span className="level best">Fewest known risks</span>
                       )}
                       <RiskStrip route={option} areas={areasByRoute[index]} />
-                      <RouteRisk route={option} areas={areasByRoute[index]} />
+                      <RouteRisk
+                        route={option}
+                        areas={areasByRoute[index]}
+                        spots={spotsByRoute[index]}
+                      />
                     </button>
                   ))}
                   <div className="actions">
@@ -343,10 +368,16 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
 
               <footer className="note">
                 <p>
-                  Purple marks are places in Ghaziabad that the traffic police marked as
+                  Purple warning marks are places in Ghaziabad that the traffic police marked as
                   accident-prone, as reported in the news. The list is not complete, and the
                   positions are approximate. Orange marks are reports from users, approved by
                   the Admin. Click a mark to see its source.
+                </p>
+                <p>
+                  Purple dots are 4,590 places in Kerala with recorded serious accidents from 2018
+                  to 2020. The large ones are priority black spots and give a warning. Black dots
+                  are deadly crashes across India that a newspaper reported in 2022 and 2023, only a
+                  small part of all crashes. No dot does not mean safe. Click a dot to see its source.
                 </p>
                 <p>
                   Yellow diamonds are sharp bends, found from the shape of the road on the open

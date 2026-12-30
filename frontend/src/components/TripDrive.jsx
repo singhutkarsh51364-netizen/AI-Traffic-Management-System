@@ -120,7 +120,7 @@ function TripDrive({
 
   // Each of these changes only once per road, so nothing is spoken twice.
   const hereSpeech =
-    active && here ? `${riskMessages[level]}${isReported(here.road) ? ':' : ' on'} ${here.road.roadName}.` : ''
+    active && here && level !== 'Recorded' ? `${riskMessages[level]}${isReported(here.road) ? ':' : ' on'} ${here.road.roadName}.` : ''
   const aheadSpeech =
     active && ahead
       ? `${nameArea(ahead.road)} ahead: ${ahead.road.roadName}. Drive carefully.`

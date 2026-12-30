@@ -47,3 +47,6 @@ ml-service/indian_severity_model*.pkl
 
 # Files made by deploy/publish.ps1
 deploy/output/
+
+# Kerala black spots: the report does not state its terms of use
+frontend/public/places/kerala-black-spots.json

@@ -1,6 +1,6 @@
 // Shared helpers for showing road risk. Colours match the map legend.
 // Places from the news or from users. They have no score, only a source.
-const placeColors = { BlackSpot: '#7e22ce', UserReport: '#c2410c' }
+const placeColors = { BlackSpot: '#7e22ce', UserReport: '#c2410c', Recorded: '#a855f7' }
 
 export const riskColors = {
   High: '#dc2626',

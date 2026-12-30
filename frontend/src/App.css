@@ -1221,6 +1221,11 @@ tbody tr:hover {
   background: #fde5d6;
 }
 
+.level.recorded {
+  color: #6b21a8;
+  background: #f3e8ff;
+}
+
 .report,
 .report > form {
   display: grid;

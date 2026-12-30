@@ -1,3 +1,4 @@
+import { shortenList } from '../indiaPlaces'
 import { formatDistance, ratePart, riskMessages } from '../tripService'
 
 // One line for every road of the route, in driving order.
@@ -20,7 +21,7 @@ function RoadRatings({ route, areas, isDemo }) {
                 <small>
                   {formatDistance(part.to - part.from)}
                   {level !== 'Unknown' &&
-                    `, close to ${records.join(', ')} for ${formatDistance(metres)}`}
+                    `, close to ${shortenList(records)} for ${formatDistance(metres)}`}
                 </small>
               </span>
               <strong className={`level ${level.toLowerCase()}`}>{riskMessages[level]}</strong>

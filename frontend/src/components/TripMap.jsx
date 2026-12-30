@@ -12,6 +12,7 @@ import {
 } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import Icon from './Icon'
+import IndiaSpots from './IndiaSpots'
 import MapCar from './MapCar'
 import RoadPopup from './RoadPopup'
 import { getPathBetween, getPointAt } from '../geo'
@@ -125,9 +126,11 @@ const getMiddle = points => {
 // between renders unless the map should move. `leftSpace` is the width of the
 // panel that covers the left side of the map, and `topSpace` is the height of
 // the turn banner over it on a phone. `routeAreas` are the rated roads on the chosen route.
+// `spots` are the real accident places of India, drawn as dots.
 function TripMap({
   areas,
   routeAreas = [],
+  spots,
   start,
   end,
   reportPlace,
@@ -163,6 +166,7 @@ function TripMap({
           keepBuffer={4}
         />
         <ZoomControl position="bottomright" />
+        <IndiaSpots spots={spots} clickable={!picking} />
 
         {areas.map(road => (
           <Polyline

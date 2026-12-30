@@ -14,7 +14,7 @@ export function distanceBetween(a, b) {
 }
 
 // Closest place to `point` on the straight line from `a` to `b`.
-function nearestOnSegment(point, a, b) {
+export function nearestOnSegment(point, a, b) {
   // Over short distances the ground can be treated as flat.
   const xScale = EARTH_RADIUS * Math.cos(toRadians(point[0]))
   const flat = p => [

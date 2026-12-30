@@ -195,6 +195,7 @@ export const riskMessages = {
   BlackSpot: 'Reported black spot',
   Medium: 'Medium risk',
   UserReport: 'Accident reported',
+  Recorded: 'Recorded accidents',
   Low: 'Low recorded risk',
   Unknown: 'Not enough data'
 }
@@ -271,6 +272,11 @@ function countBlackSpots(areas, from) {
   return areas.filter(({ road, to }) => road.riskLevel === 'BlackSpot' && to > from).length
 }
 
+// Serious accidents recorded near the way. Most sources do not publish a number.
+function countCrashes(areas, from) {
+  return areas.reduce((sum, { road, to }) => sum + (to > from ? road.crashes ?? 0 : 0), 0)
+}
+
 // Below this difference, two ways count as having the same known risk.
 const SAME_RISK_METRES = 50
 
@@ -285,19 +291,21 @@ function getKnownRisk(areas, from) {
 }
 
 // Negative when way A has less known risk than way B, positive when it has more, and
-// 0 when they are about the same. High risk counts first, then reported black spots,
-// then Medium risk. Reports from users are shown but not compared. Roads without data count as
-// having no KNOWN risk, so this never means that a way is safe.
+// 0 when they are about the same. High risk counts first, then reported black spots
+// and recorded accidents, then Medium risk. Reports from users are shown but not compared. Roads without
+// data count as having no KNOWN risk, so this never means that a way is safe.
 export function compareKnownRisk(areasA, areasB, from = 0) {
   const a = getKnownRisk(areasA, from)
   const b = getKnownRisk(areasB, from)
   const compare = level =>
     Math.abs(a[level] - b[level]) >= SAME_RISK_METRES ? a[level] - b[level] : 0
-  return (
-    compare('High') ||
-    countBlackSpots(areasA, from) - countBlackSpots(areasB, from) ||
-    compare('Medium')
-  )
+  const high = compare('High')
+  if (high) return high
+  const blackSpots = countBlackSpots(areasA, from) - countBlackSpots(areasB, from)
+  const crashes = countCrashes(areasA, from) - countCrashes(areasB, from)
+  // Fewer black spots but more recorded accidents: neither way is clearly better.
+  if (blackSpots * crashes < 0) return 0
+  return blackSpots || crashes || compare('Medium')
 }
 
 // The route with less known risk than every other one, or -1 when there is none.

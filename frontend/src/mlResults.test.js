@@ -9,4 +9,5 @@ test('the Experimental ML page shows the latest training results', () => {
     read('./data/mlResults.json'),
     read('../../ml-service/unusual_traffic_results.json')
   )
+  assert.deepEqual(read('./data/indiaMlResults.json'), read('../../ml-service/india/results.json'))
 })

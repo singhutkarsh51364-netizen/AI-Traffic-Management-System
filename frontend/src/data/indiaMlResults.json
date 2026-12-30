@@ -1,0 +1,301 @@
+{
+  "news_unseen_states": {
+    "crashes": 2744,
+    "ordinary_places": 4239,
+    "states": 29,
+    "models": {
+      "road_type_only": {
+        "auc": 0.833,
+        "auc_95_interval": [
+          0.822,
+          0.844
+        ],
+        "gain_over_road_type_95_interval": [
+          0.0,
+          0.0
+        ],
+        "crashes_on_riskiest_fifth": 0.743,
+        "auc_same_road_type": 0.436
+      },
+      "simple": {
+        "auc": 0.85,
+        "auc_95_interval": [
+          0.841,
+          0.86
+        ],
+        "gain_over_road_type_95_interval": [
+          0.012,
+          0.022
+        ],
+        "crashes_on_riskiest_fifth": 0.764,
+        "auc_same_road_type": 0.583
+      },
+      "trees": {
+        "auc": 0.863,
+        "auc_95_interval": [
+          0.853,
+          0.872
+        ],
+        "gain_over_road_type_95_interval": [
+          0.024,
+          0.035
+        ],
+        "crashes_on_riskiest_fifth": 0.785,
+        "auc_same_road_type": 0.616
+      },
+      "trees_with_landmarks": {
+        "auc": 0.866,
+        "auc_95_interval": [
+          0.856,
+          0.874
+        ],
+        "gain_over_road_type_95_interval": [
+          0.026,
+          0.038
+        ],
+        "crashes_on_riskiest_fifth": 0.79,
+        "auc_same_road_type": 0.628
+      }
+    }
+  },
+  "kerala_police_data": {
+    "black_spots": 971,
+    "ordinary_places": 2033,
+    "models": {
+      "road_type_only": {
+        "auc": 0.863,
+        "auc_95_interval": [
+          0.847,
+          0.879
+        ],
+        "gain_over_road_type_95_interval": [
+          0.0,
+          0.0
+        ],
+        "crashes_on_riskiest_fifth": 0.836,
+        "auc_same_road_type": 0.501
+      },
+      "simple": {
+        "auc": 0.87,
+        "auc_95_interval": [
+          0.855,
+          0.885
+        ],
+        "gain_over_road_type_95_interval": [
+          0.001,
+          0.012
+        ],
+        "crashes_on_riskiest_fifth": 0.814,
+        "auc_same_road_type": 0.557
+      },
+      "trees": {
+        "auc": 0.883,
+        "auc_95_interval": [
+          0.871,
+          0.896
+        ],
+        "gain_over_road_type_95_interval": [
+          0.014,
+          0.027
+        ],
+        "crashes_on_riskiest_fifth": 0.855,
+        "auc_same_road_type": 0.584
+      },
+      "trees_with_landmarks": {
+        "auc": 0.886,
+        "auc_95_interval": [
+          0.872,
+          0.898
+        ],
+        "gain_over_road_type_95_interval": [
+          0.016,
+          0.029
+        ],
+        "crashes_on_riskiest_fifth": 0.852,
+        "auc_same_road_type": 0.602
+      }
+    },
+    "rank_correlation_with_accident_count": {
+      "road_type_only": 0.154,
+      "simple": 0.089,
+      "trees": 0.03,
+      "trees_with_landmarks": 0.037
+    }
+  },
+  "mohali_police_data": {
+    "black_spots": 91,
+    "ordinary_places": 171,
+    "models": {
+      "road_type_only": {
+        "auc": 0.92,
+        "auc_95_interval": [
+          0.878,
+          0.956
+        ],
+        "gain_over_road_type_95_interval": [
+          0.0,
+          0.0
+        ],
+        "crashes_on_riskiest_fifth": 0.897,
+        "auc_same_road_type": 0.5
+      },
+      "simple": {
+        "auc": 0.924,
+        "auc_95_interval": [
+          0.88,
+          0.964
+        ],
+        "gain_over_road_type_95_interval": [
+          -0.008,
+          0.015
+        ],
+        "crashes_on_riskiest_fifth": 0.879,
+        "auc_same_road_type": 0.654
+      },
+      "trees": {
+        "auc": 0.954,
+        "auc_95_interval": [
+          0.929,
+          0.982
+        ],
+        "gain_over_road_type_95_interval": [
+          0.019,
+          0.05
+        ],
+        "crashes_on_riskiest_fifth": 0.967,
+        "auc_same_road_type": 0.894
+      },
+      "trees_with_landmarks": {
+        "auc": 0.952,
+        "auc_95_interval": [
+          0.927,
+          0.978
+        ],
+        "gain_over_road_type_95_interval": [
+          0.016,
+          0.053
+        ],
+        "crashes_on_riskiest_fifth": 0.967,
+        "auc_same_road_type": 0.841
+      }
+    },
+    "rank_correlation_with_accident_count": {
+      "road_type_only": 0.223,
+      "simple": 0.21,
+      "trees": 0.195,
+      "trees_with_landmarks": 0.279
+    }
+  },
+  "kerala_unseen_districts": {
+    "models": {
+      "road_type_only": {
+        "auc": 0.847,
+        "auc_95_interval": [
+          0.83,
+          0.863
+        ],
+        "gain_over_road_type_95_interval": [
+          0.0,
+          0.0
+        ],
+        "crashes_on_riskiest_fifth": 0.836,
+        "auc_same_road_type": 0.373
+      },
+      "simple": {
+        "auc": 0.936,
+        "auc_95_interval": [
+          0.926,
+          0.945
+        ],
+        "gain_over_road_type_95_interval": [
+          0.074,
+          0.106
+        ],
+        "crashes_on_riskiest_fifth": 0.932,
+        "auc_same_road_type": 0.71
+      },
+      "trees": {
+        "auc": 0.942,
+        "auc_95_interval": [
+          0.934,
+          0.95
+        ],
+        "gain_over_road_type_95_interval": [
+          0.078,
+          0.111
+        ],
+        "crashes_on_riskiest_fifth": 0.951,
+        "auc_same_road_type": 0.682
+      },
+      "trees_with_landmarks": {
+        "auc": 0.942,
+        "auc_95_interval": [
+          0.935,
+          0.951
+        ],
+        "gain_over_road_type_95_interval": [
+          0.078,
+          0.113
+        ],
+        "crashes_on_riskiest_fifth": 0.954,
+        "auc_same_road_type": 0.689
+      }
+    }
+  },
+  "mohali_from_news_and_kerala": {
+    "models": {
+      "road_type_only": {
+        "auc": 0.92,
+        "auc_95_interval": [
+          0.878,
+          0.956
+        ],
+        "gain_over_road_type_95_interval": [
+          0.0,
+          0.0
+        ],
+        "crashes_on_riskiest_fifth": 0.897,
+        "auc_same_road_type": 0.5
+      },
+      "simple": {
+        "auc": 0.95,
+        "auc_95_interval": [
+          0.918,
+          0.978
+        ],
+        "gain_over_road_type_95_interval": [
+          0.013,
+          0.049
+        ],
+        "crashes_on_riskiest_fifth": 0.945,
+        "auc_same_road_type": 0.834
+      },
+      "trees": {
+        "auc": 0.958,
+        "auc_95_interval": [
+          0.931,
+          0.981
+        ],
+        "gain_over_road_type_95_interval": [
+          0.019,
+          0.057
+        ],
+        "crashes_on_riskiest_fifth": 0.967,
+        "auc_same_road_type": 0.875
+      },
+      "trees_with_landmarks": {
+        "auc": 0.952,
+        "auc_95_interval": [
+          0.918,
+          0.979
+        ],
+        "gain_over_road_type_95_interval": [
+          0.011,
+          0.049
+        ],
+        "crashes_on_riskiest_fifth": 0.956,
+        "auc_same_road_type": 0.85
+      }
+    }
+  }
+}

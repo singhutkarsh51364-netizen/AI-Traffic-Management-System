@@ -97,6 +97,17 @@ def score_same_type(rows, value):
     return total / share if share else float("nan")
 
 
+def crashes_in_top_roads(rows, value, share=0.2):
+    """How many accident places lie on the `share` of road that a model calls the riskiest."""
+    table = pd.DataFrame({
+        "value": value, "road": rows["weight"].where(rows["label"] == 0, 0),
+        "crash": rows["weight"].where(rows["label"] == 1, 0)})
+    # Places with the same value are taken together, so that ties do not depend on their order
+    sums = table.groupby("value")[["road", "crash"]].sum().sort_index(ascending=False).cumsum()
+    road, crash = (np.r_[0, sums[c] / sums[c].iloc[-1]] for c in ("road", "crash"))
+    return float(np.interp(share, road, crash))
+
+
 def report(rows, predictions, rounds=200):
     rows = rows.reset_index(drop=True)
     predictions = {name: np.asarray(value) for name, value in predictions.items()}
@@ -118,6 +129,7 @@ def report(rows, predictions, rounds=200):
         name: {
             "auc": round(score(rows, value), 3), "auc_95_interval": span(draws[name]),
             "gain_over_road_type_95_interval": span(gains[name]),
+            "crashes_on_riskiest_fifth": round(crashes_in_top_roads(rows, value), 3),
             "auc_same_road_type": round(score_same_type(rows, value), 3),
         } for name, value in predictions.items()}
 

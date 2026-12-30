@@ -3,8 +3,10 @@
 Navira is a full-stack web app that shows road risk on a map, plans a driving route, and warns
 the driver about roads with recorded accidents.
 
-> **Student project.** The accident-prone places come from news reports and are not a
-> complete or official list. Roads whose name starts with DEMO are made-up samples.
+**Live site:** https://navira.runasp.net (free hosting, so the first page can take a few seconds)
+
+> **Student project.** The accident places come from news, government and police reports
+> and cover only a small part of India. No mark on the map does not mean that a road is safe. Roads whose name starts with DEMO are made-up samples.
 > Risk scores come from simple rules and are **not** accident probabilities. Do not use
 > this app for real driving decisions.
 
@@ -20,6 +22,9 @@ the driver about roads with recorded accidents.
 - Follow the route with live GPS, or preview it, with voice and on-screen risk alerts
 - See which way has fewer known risks when routes split
 - See reported accident black spots in Ghaziabad with their source and date
+- See 4,590 recorded accident places in Kerala, 92 black spots in Mohali and 2,898 deadly
+  crashes across India that a newspaper reported
+- Get a warning before sharp bends anywhere in India, found from the shape of the road
 - With an account: report an accident, which appears only after the Admin approves it
 
 **Admin**
@@ -159,6 +164,12 @@ pause its login by sending wrong passwords, so do not use an easy Admin name.
 
 ## Machine learning: results and why the app does not use it for risk
 
+**All-India test.** A new model learned from 2,744 deadly crashes in the news and 4,239
+ordinary places, using road type, bends, junctions and bridges. On states it had never seen,
+it scored AUC 0.86, but the road type alone already scored 0.83. Between roads of the same
+type it scored only 0.62, where 0.5 is guessing. The scripts are in `ml-service/india`. The
+rest of this section is about the earlier tests with other data.
+
 The map and alerts use the visible rules above, not machine learning. Admins can see the
 results below on the **Experimental ML** page. No model trained
 so far is good enough to warn drivers.
@@ -231,6 +242,18 @@ Datasets and large models are not in this repository.
 - Scores that account for traffic volume and road length
 - A validated model, used only if it clearly beats a simple baseline
 - Automatic tests on GitHub for every change
+
+## Data sources
+
+- Deadly crashes across India, 2022 and 2023:
+  [Media Reported Road Traffic Crash Data](https://data.mendeley.com/datasets/bc5sv6wnd9/7) by
+  Ashutosh Ashutosh and Sai Chand, IIT Delhi, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Changed: only the position, place name, month and number of deaths are kept, and positions are rounded.
+- Kerala, 2018 to 2020: [Kerala Legislative Assembly reply, February 2025](https://www.niyamasabha.org/codes/15kla/session_13/ans/13-02-2025/Rcd%20on%2020.02.25/u01768-130225-13-15.pdf).
+- Mohali, 2016 to 2018: [police report, September 2019](https://sasnagar.punjabpolice.gov.in/pdf/Road%20Accident%20Analysis.pdf).
+
+The Kerala and Mohali files are not in this repository, because the reports do not state
+their terms of use. `ml-service/india` has the scripts that make them from the reports.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 Routes by [OSRM](https://project-osrm.org/).

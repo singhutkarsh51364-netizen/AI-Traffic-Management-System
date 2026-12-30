@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { readKerala, readNews, sources } from './indiaPlaces'
+import { readKerala, readMohali, readNews, sources } from './indiaPlaces'
 
 async function load(file, read, signal) {
   const response = await fetch(file, { signal })
@@ -7,7 +7,7 @@ async function load(file, read, signal) {
   return (await response.json()).map(read)
 }
 
-// Loads the real accident places of India. If one file is missing, the other still works.
+// Loads the real accident places of India. If one file is missing, the others still work.
 export function useIndiaPlaces() {
   const [data, setData] = useState({ spots: [], failed: false })
 
@@ -15,6 +15,7 @@ export function useIndiaPlaces() {
     const controller = new AbortController()
     Promise.allSettled([
       load(sources.kerala.file, readKerala, controller.signal),
+      load(sources.mohali.file, readMohali, controller.signal),
       load(sources.news.file, readNews, controller.signal)
     ]).then(results => {
       if (controller.signal.aborted) return

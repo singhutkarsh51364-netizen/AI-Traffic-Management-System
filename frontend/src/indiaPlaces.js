@@ -10,6 +10,12 @@ export const sources = {
     // A black spot in the report is a 500 m stretch around its middle point.
     halfLength: 250
   },
+  mohali: {
+    file: '/places/mohali-black-spots.json',
+    name: 'Road safety report of the SAS Nagar (Mohali) traffic police',
+    url: 'https://sasnagar.punjabpolice.gov.in/pdf/Road%20Accident%20Analysis.pdf',
+    halfLength: 250
+  },
   news: {
     file: '/places/news-crashes.json',
     name: 'Media Reported Road Traffic Crash Data, IIT Delhi (CC BY 4.0)',
@@ -36,6 +42,21 @@ export function readKerala([latitude, longitude, name, crashes, deaths, priority
     positions: [[latitude, longitude]],
     title: priority ? 'Priority black spot' : 'Recorded accident spot',
     details: `${plural(crashes, 'serious accident')} and ${plural(deaths, 'death')} from 2018 to 2020.`
+  }
+}
+
+export function readMohali([latitude, longitude, name, crashes, deaths], index) {
+  return {
+    id: `mohali-${index}`,
+    source: 'mohali',
+    style: 'priority',
+    riskLevel: 'BlackSpot',
+    crashes,
+    roadName: name,
+    point: [latitude, longitude],
+    positions: [[latitude, longitude]],
+    title: 'Police black spot',
+    details: `${plural(crashes, 'accident')} and ${plural(deaths, 'death')} from 2016 to 2018.`
   }
 }
 

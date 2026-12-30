@@ -1,7 +1,7 @@
 """Step 1: choose the places to look up on OpenStreetMap.
 
 Crash places come from the IIT Delhi news list (all India) and the Kerala black spot
-list. For every one, comparison spots are drawn 3 to 10 km away, so that a model cannot
+list, and the Mohali police list. For every one, comparison spots are drawn 3 to 10 km away, so that a model cannot
 win just by knowing which cities a newspaper writes about.
 """
 from pathlib import Path
@@ -36,11 +36,19 @@ def load_kerala():
     })
 
 
-def main():
-    rng = np.random.default_rng(7)
-    crashes = pd.concat(
-        [load_news(), load_kerala().sample(KERALA_SAMPLE, random_state=7)], ignore_index=True)
-    crashes["group"] = crashes.index
+def load_mohali():
+    spots = pd.read_csv(DATA / "mohali" / "blackspots.csv")
+    return pd.DataFrame({
+        "source": "mohali", "source_id": spots["id"], "state": "Punjab",
+        "lat": spots["lat"], "lon": spots["lon"],
+        "road_type": spots["type"].where(spots["type"].isin(["NH", "SH"]), "OR"), "count": spots["crashes"],
+    })
+
+
+def add_controls(crashes, first_group, seed):
+    rng = np.random.default_rng(seed)
+    crashes = crashes.reset_index(drop=True)
+    crashes["group"] = crashes.index + first_group
     crashes["label"] = 1
 
     controls = crashes.loc[crashes.index.repeat(CONTROLS)].reset_index(drop=True)
@@ -53,7 +61,14 @@ def main():
 
     points = pd.concat([crashes, controls], ignore_index=True)
     # Neighbours together make small, quick map queries
-    points = points.sort_values(["group", "label"]).reset_index(drop=True)
+    return points.sort_values(["group", "label"])
+
+
+def main():
+    crashes = pd.concat(
+        [load_news(), load_kerala().sample(KERALA_SAMPLE, random_state=7)], ignore_index=True)
+    points = pd.concat(
+        [add_controls(crashes, 0, 7), add_controls(load_mohali(), len(crashes), 8)], ignore_index=True)
     points.index.name = "point"
     points.to_csv(DATA / "points.csv")
     print(points.groupby(["source", "label"]).size())

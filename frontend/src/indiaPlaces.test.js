@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { findNearbyStretch, getCumulativeDistances } from './geo.js'
-import { describeSpots, findSpotsOnRoute, readKerala, readNews, shortenList } from './indiaPlaces.js'
+import { describeSpots, findSpotsOnRoute, readKerala, readMohali, readNews, shortenList } from './indiaPlaces.js'
 import { compareKnownRisk, getNextWarning, isAccidentProne } from './tripService.js'
 
 function makeRoute(path) {
@@ -22,6 +22,10 @@ test('only priority places count as black spots, and one crash gives no rating',
 
 test('describes the records with their numbers and time', () => {
   assert.equal(kerala(9, 76).details, '59 serious accidents and 1 death from 2018 to 2020.')
+  assert.equal(
+    readMohali([30.7, 76.6, 'Sahauran Turn', 13, 9], 0).details,
+    '13 accidents and 9 deaths from 2016 to 2018.'
+  )
   assert.match(readNews([9, 76, 'Alni', '2022-01', 1], 0).details, /^1 person died, reported in January 2022\./)
   assert.match(readNews([9, 76, 'Alni', '2022-01', 4], 0).details, /^4 people died/)
 })

@@ -374,8 +374,9 @@ function TripPlanner({ user, onLogout, onSessionEnd }) {
                   the Admin. Click a mark to see its source.
                 </p>
                 <p>
-                  Purple dots are 4,590 places in Kerala with recorded serious accidents from 2018
-                  to 2020. The large ones are priority black spots and give a warning. Black dots
+                  Purple dots are places with recorded accidents: 4,590 in Kerala from 2018 to 2020
+                  and 92 in Mohali from 2016 to 2018. The large ones are black spots and give a
+                  warning. Black dots
                   are deadly crashes across India that a newspaper reported in 2022 and 2023, only a
                   small part of all crashes. No dot does not mean safe. Click a dot to see its source.
                 </p>

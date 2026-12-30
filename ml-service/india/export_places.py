@@ -1,7 +1,7 @@
 """Makes the two small map files with real accident places for the website.
 
 The news file comes from a CC BY 4.0 dataset and names its source in the app. The Kerala
-file stays out of Git, because the report does not state its terms of use.
+and Mohali files stay out of Git, because the reports do not state their terms of use.
 Ages and other details about people are left out on purpose.
 """
 import json
@@ -36,6 +36,11 @@ def main():
     save("kerala-black-spots.json", [
         [round(s.lat, 5), round(s.lon, 5), s.place, int(s.crashes), int(s.deaths), int(s.index_value >= PRIORITY_INDEX)]
         for s in spots.rename(columns={"index": "index_value"}).itertuples(index=False)])
+
+    mohali = pd.read_csv(DATA / "mohali" / "blackspots.csv")
+    save("mohali-black-spots.json", [
+        [round(s.lat, 5), round(s.lon, 5), s.place, int(s.crashes), int(s.deaths)]
+        for s in mohali.itertuples(index=False)])
 
 
 if __name__ == "__main__":
